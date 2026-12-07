@@ -1,0 +1,63 @@
+
+@import "tailwindcss";
+
+/* Main font: Kantumruy Pro (Khmer + Latin), used for the whole app */
+@theme {
+  --font-sans: 'Kantumruy Pro Variable', 'Kantumruy Pro', 'Noto Sans Khmer',
+    ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  font-family: var(--font-sans);
+  color: #172033;
+  background: #f8fafc;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* In the base layer so Tailwind classes on a link (e.g. text-white) still win */
+@layer base {
+  a {
+    text-decoration: none;
+    color: inherit;
+  }
+}
+
+/* Printing: only #print-area (a copy of the receipt attached directly to
+   <body>) is printed. The paper size and margins are set by printStyle.ts. */
+#print-area {
+  display: none;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  body > *:not(#print-area) {
+    display: none !important;
+  }
+
+  #print-area {
+    display: block !important;
+  }
+}
