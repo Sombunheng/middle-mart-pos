@@ -9,6 +9,7 @@ import type { ExchangeRate } from '../types/pos'
 import type { ShopSettings } from '../types/settings'
 import { formatKhr } from '../utils/money'
 import PermissionsSection from '../components/settings/PermissionsSection'
+import BackupSection from '../components/settings/BackupSection'
 
 const INPUT =
   'w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:bg-slate-50 disabled:text-slate-500'
@@ -22,7 +23,7 @@ export default function Settings() {
     <div className="max-w-4xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Settings</h1>
-        <p className="mt-1 text-sm text-slate-500">Shop details, receipts, the exchange rate and staff permissions</p>
+        <p className="mt-1 text-sm text-slate-500">Shop details, receipts, the exchange rate, staff permissions and backups</p>
       </div>
 
       {!canEditShop && (
@@ -35,6 +36,7 @@ export default function Settings() {
       <ShopForm editable={canEditShop} />
       <ExchangeRateSection editable={canSetRate} />
       {isAdmin && <PermissionsSection />}
+      {isAdmin && <BackupSection />}
     </div>
   )
 }

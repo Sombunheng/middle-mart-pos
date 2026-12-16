@@ -28,3 +28,7 @@ dist/
 .DS_Store
 .vscode/*
 .idea/
+
+# Backups
+backend/backups/
+*.zip.partial

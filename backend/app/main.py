@@ -1,14 +1,16 @@
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 from fastapi.middleware.cors import CORSMiddleware
 
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import UPLOAD_DIR
 
-from app.core.database import Base, engine
+from app.services.backup_service import start_auto_backups
 
 from app.api.routes import  (
     products , 
@@ -42,20 +44,24 @@ from app.api.routes import  (
     shop,
     online_orders,
     attendance,
+    backups,
 )
 
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Development only: create tables that do not already exist.
-    Base.metadata.create_all(bind=engine)
+    # Automatic backups while the API runs (see app/services/backup_service.py)
+    stop_backups = start_auto_backups()
     yield
+    if stop_backups:
+        stop_backups.set()
 
 app = FastAPI(
     title="Supermart POS API",
     description="API for managing supermarket sales and inventory",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -102,6 +108,7 @@ app.include_router(settings.router)
 app.include_router(shop.router)
 app.include_router(online_orders.router)
 app.include_router(attendance.router)
+app.include_router(backups.router)
 
 
 
@@ -115,3 +122,33 @@ app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 def root():
     return {"message": "Welcome to Supermart POS API"}
 
+
+
+# ---------------- The app's web pages ----------------
+# After `npm run build` in frontend/, this server also serves the app itself,
+# so the shop runs ONE program and staff open http://localhost:8000.
+# (During development, `npm run dev` on port 5173 still works as before.)
+FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+_NOT_PAGES = ("/docs", "/redoc", "/openapi.json", "/uploads/", "/assets/")
+
+if (FRONTEND_DIST / "index.html").is_file():
+    app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
+
+    @app.middleware("http")
+    async def serve_app_pages(request: Request, call_next):
+        # A browser opening a page (e.g. /settings) asks for HTML; the app's
+        # own API calls ask for JSON. Page addresses share names with API
+        # routes, so tell them apart by what the browser asks for.
+        path = request.url.path
+        if (
+            request.method in ("GET", "HEAD")
+            and "text/html" in request.headers.get("accept", "")
+            and not path.startswith(_NOT_PAGES)
+        ):
+            return FileResponse(FRONTEND_DIST / "index.html", headers={"Cache-Control": "no-cache"})
+        # Top-level files from the build (favicon etc.)
+        if request.method == "GET" and path.count("/") == 1 and "." in path:
+            file = FRONTEND_DIST / path.lstrip("/")
+            if file.is_file():
+                return FileResponse(file)
+        return await call_next(request)
