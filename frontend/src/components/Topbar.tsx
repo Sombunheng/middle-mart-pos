@@ -3,6 +3,9 @@ import { useAuth } from '../contexts/AuthContext'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { LogOut, Menu } from 'lucide-react'
 
+import LanguageSwitch from './LanguageSwitch'
+import { useT } from '../i18n'
+
 // Title and subtitle shown for each page
 const PAGE_TITLES: Record<string, [string, string]> = {
   '/': ['Dashboard', "Welcome back! Here's what's happening today."],
@@ -10,6 +13,8 @@ const PAGE_TITLES: Record<string, [string, string]> = {
   '/products': ['Products', 'Products, prices and photos'],
   '/categories': ['Categories', 'Group your products'],
   '/units': ['Units', 'Selling units like can, pack and carton'],
+  '/product-units': ['Product Units', 'Units, barcodes and prices for each product'],
+  '/price-list': ['Price List', 'Selling prices for every unit'],
   '/inventory': ['Inventory', 'Stock levels'],
   '/purchases': ['Purchases', 'Stock bought from suppliers'],
   '/suppliers': ['Suppliers', 'Who you buy from'],
@@ -17,8 +22,11 @@ const PAGE_TITLES: Record<string, [string, string]> = {
   '/customer-ledger': ['Customer Ledger', 'Customer debts and payments'],
   '/sales': ['Sales History', 'Past invoices'],
   '/online-orders': ['Online Orders', 'Orders from the online shop'],
+  '/shifts': ['Shifts', 'Cash drawer shifts'],
   '/payments': ['Payments', 'Money received'],
   '/attendance': ['Attendance', 'Staff check in and check out'],
+  '/my-work': ['My Work', 'Your attendance, requests and pay'],
+  '/staff': ['Staff & Payroll', 'Staff requests and monthly pay'],
   '/reports': ['Reports', 'Sales and stock reports'],
   '/users': ['Users & Roles', 'Staff accounts and permissions'],
   '/settings': ['Settings', 'Shop settings'],
@@ -33,6 +41,7 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const t = useT()
   const [title, subtitle] = PAGE_TITLES[pathname] ?? ['Middle Mart', '']
 
   // Logout handler
@@ -55,11 +64,11 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
 
         <div className="min-w-0">
           <h2 className="truncate text-lg font-bold text-slate-800">
-            {title}
+            {t(title)}
           </h2>
           {subtitle && (
             <p className="hidden truncate text-xs text-slate-400 sm:block">
-              {subtitle}
+              {t(subtitle)}
             </p>
           )}
         </div>
@@ -67,6 +76,8 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
 
       {/* Right side */}
       <div className="flex items-center gap-3">
+
+        <LanguageSwitch />
 
         {/* User Profile */}
         <div className="flex items-center gap-2 rounded-lg p-1">
@@ -80,7 +91,7 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
             </p>
 
             <p className="text-xs text-slate-400">
-              {user?.username || 'Administrator'}
+              {user?.username || t('Administrator')}
             </p>
           </div>
         </div>
@@ -88,7 +99,7 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
         {/* Logout */}
         <button
           onClick={handleLogout}
-          title="Logout"
+          title={t('Logout')}
           className="rounded-lg p-2 text-slate-500 hover:bg-red-50 hover:text-red-600"
         >
           <LogOut size={19} />

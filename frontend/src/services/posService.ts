@@ -5,6 +5,7 @@ import type {
   ExchangeRate,
   PosProduct,
   SaleCreateInput,
+  SaleEditInput,
   SaleResult,
   Shift,
 } from '../types/pos'
@@ -49,6 +50,13 @@ export const posService = {
 
   createSale: async (data: SaleCreateInput): Promise<SaleResult> => {
     const response = await api.post<SaleResult>('/sales/', data)
+    return response.data
+  },
+
+  // Change a sold invoice; it keeps its number. change_amount in the result is
+  // what to give back now.
+  editSale: async (saleId: number, data: SaleEditInput): Promise<SaleResult> => {
+    const response = await api.post<SaleResult>(`/sales/${saleId}/edit`, data)
     return response.data
   },
 }

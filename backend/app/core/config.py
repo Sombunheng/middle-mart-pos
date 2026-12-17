@@ -21,3 +21,7 @@ BACKUP_CLOUD_DIR = Path(os.environ["BACKUP_CLOUD_DIR"]).expanduser() if os.geten
 BACKUP_EVERY_HOURS = float(os.getenv("BACKUP_EVERY_HOURS", "24"))  # 0 turns automatic backups off
 BACKUP_KEEP = int(os.getenv("BACKUP_KEEP", "30"))  # automatic backups to keep
 PG_BIN_DIR = os.getenv("PG_BIN_DIR")  # folder with pg_dump/pg_restore/psql, if not found automatically
+
+# Telegram alerts to the admin (see app/services/telegram_service.py). Optional.
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
+TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")

@@ -8,6 +8,7 @@ import A5Invoice from './receipts/A5Invoice'
 import SmallReceipt from './receipts/SmallReceipt'
 import type { ReceiptData } from './receipts/types'
 import { printAs } from './receipts/printStyle'
+import { useT } from '../../i18n'
 
 interface ReceiptModalProps extends ReceiptData {
   onNewSale: () => void
@@ -16,6 +17,7 @@ interface ReceiptModalProps extends ReceiptData {
 }
 
 export default function ReceiptModal({ onNewSale, reprint = false, ...data }: ReceiptModalProps) {
+  const t = useT()
   const { sale } = data
   const [format, setFormat] = useState<SaleType>(sale.sale_type)
 
@@ -47,11 +49,11 @@ export default function ReceiptModal({ onNewSale, reprint = false, ...data }: Re
         <div className="flex flex-col items-center gap-1 border-b border-slate-100 p-4">
           {!reprint && <CheckCircle2 size={36} className="text-emerald-600" />}
           <p className="font-bold text-slate-900">
-            {reprint ? 'Reprint' : 'Sale completed'} · {sale.invoice_no}
+            {reprint ? t('Reprint') : t('Sale completed')} · {sale.invoice_no}
           </p>
           {!reprint && change > 0 && (
             <p className="text-2xl font-bold text-emerald-600">
-              Change: {sale.change_currency === 'USD' ? formatUsd(change) : formatKhr(change)}
+              {t('Change:')} {sale.change_currency === 'USD' ? formatUsd(change) : formatKhr(change)}
             </p>
           )}
         </div>
@@ -71,7 +73,7 @@ export default function ReceiptModal({ onNewSale, reprint = false, ...data }: Re
                 format === value ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
               }`}
             >
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
@@ -86,13 +88,13 @@ export default function ReceiptModal({ onNewSale, reprint = false, ...data }: Re
             onClick={() => printAs(format, sale.invoice_no)}
             className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
-            <Printer size={16} /> Print {format === 'big' ? 'A5' : 'receipt'}
+            <Printer size={16} /> {format === 'big' ? t('Print A5') : t('Print receipt')}
           </button>
           <button
             onClick={onNewSale}
             className="flex-1 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
           >
-            {reprint ? 'Close' : 'New sale (Enter)'}
+            {reprint ? t('Close') : t('New sale (Enter)')}
           </button>
         </div>
       </div>

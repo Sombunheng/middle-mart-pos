@@ -23,6 +23,7 @@ from app.core.config import SECRET_KEY
 from app.core.database import get_db
 from app.models.attendance import Attendance, AttendanceQrCode
 from app.models.user import User
+from app.services import telegram_service
 
 router = APIRouter(prefix="/attendance", tags=["Attendance"])
 
@@ -47,6 +48,11 @@ INVALID_MESSAGE = "This is not the shop's attendance QR code"
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _local(moment: datetime) -> datetime:
+    """A stored time in the shop computer's own time zone, for messages."""
+    return moment.astimezone()
 
 
 def _client_ip(request: Request) -> str | None:
@@ -218,6 +224,9 @@ def check_in(
     db.add(record)
     db.commit()
     db.refresh(record)
+    telegram_service.notify(
+        f"🟢 Check in: {current_user.full_name}\n🕒 {_local(record.check_in_at):%H:%M} · {_local(record.check_in_at):%d %b %Y}"
+    )
     return _row(record)
 
 
@@ -236,6 +245,11 @@ def check_out(
     record.check_out_ip = _client_ip(request)
     db.commit()
     db.refresh(record)
+    worked = _minutes(record) or 0
+    telegram_service.notify(
+        f"🔴 Check out: {current_user.full_name}\n🕒 {_local(record.check_out_at):%H:%M} · {_local(record.check_out_at):%d %b %Y}"
+        f"\n⏱ Worked {worked // 60}h {worked % 60:02d}m (from {_local(record.check_in_at):%H:%M})"
+    )
     return _row(record)
 
 

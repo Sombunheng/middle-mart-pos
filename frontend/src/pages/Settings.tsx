@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { Check, Lock } from 'lucide-react'
+import { Check, Lock, PackageX } from 'lucide-react'
 
 import { useAuth } from '../contexts/AuthContext'
 import { apiError } from '../services/customerService'
@@ -10,11 +10,13 @@ import type { ShopSettings } from '../types/settings'
 import { formatKhr } from '../utils/money'
 import PermissionsSection from '../components/settings/PermissionsSection'
 import BackupSection from '../components/settings/BackupSection'
+import { dateLocale, translate, useT } from '../i18n'
 
 const INPUT =
   'w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:bg-slate-50 disabled:text-slate-500'
 
 export default function Settings() {
+  const t = useT()
   const { can, isAdmin } = useAuth()
   const canEditShop = can('settings.shop')
   const canSetRate = can('settings.exchange_rate')
@@ -22,19 +24,20 @@ export default function Settings() {
   return (
     <div className="max-w-4xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Settings</h1>
-        <p className="mt-1 text-sm text-slate-500">Shop details, receipts, the exchange rate, staff permissions and backups</p>
+        <h1 className="text-2xl font-bold text-slate-900">{t('Settings')}</h1>
+        <p className="mt-1 text-sm text-slate-500">{t('Shop details, receipts, the exchange rate, staff permissions and backups')}</p>
       </div>
 
       {!canEditShop && (
         <p className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
           <Lock size={16} className="shrink-0 text-slate-400" />
-          You don’t have permission to change the shop details.
+          {t('You don’t have permission to change the shop details.')}
         </p>
       )}
 
       <ShopForm editable={canEditShop} />
       <ExchangeRateSection editable={canSetRate} />
+      {isAdmin && <StockSection />}
       {isAdmin && <PermissionsSection />}
       {isAdmin && <BackupSection />}
     </div>
@@ -88,6 +91,7 @@ function toForm(s: ShopSettings): ShopFormValues {
 }
 
 function ShopForm({ editable }: { editable: boolean }) {
+  const t = useT()
   const saved = useShopSettings((s) => s.settings)
   const loaded = useShopSettings((s) => s.loaded)
   const setSaved = useShopSettings((s) => s.set)
@@ -114,7 +118,7 @@ function ShopForm({ editable }: { editable: boolean }) {
     const min = Number(form.big_invoice_min_usd)
     if (!form.name_en.trim() || !form.name_km.trim()) return setError('Enter the shop name in English and Khmer.')
     if (form.big_invoice_min_usd === '' || !Number.isFinite(min) || min < 0)
-      return setError('The big invoice amount must be 0 or more.')
+      return setError(translate('The big invoice amount must be 0 or more.'))
 
     setSaving(true)
     setError('')
@@ -132,7 +136,7 @@ function ShopForm({ editable }: { editable: boolean }) {
       setForm(toForm(result))
       setDone(true)
     } catch (err) {
-      setError(apiError(err, 'Could not save the settings.'))
+      setError(apiError(err, translate('Could not save the settings.')))
     } finally {
       setSaving(false)
     }
@@ -140,24 +144,24 @@ function ShopForm({ editable }: { editable: boolean }) {
 
   return (
     <form onSubmit={submit} className="space-y-6">
-      <Section title="Shop details" subtitle="Printed at the top of every receipt and invoice">
+      <Section title={t('Shop details')} subtitle={t('Printed at the top of every receipt and invoice')}>
         <div className="grid gap-6 lg:grid-cols-[1fr_16rem]">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Shop name (English)">
+            <Field label={t('Shop name (English)')}>
               <input value={form.name_en} onChange={change('name_en')} disabled={!editable} maxLength={150} className={INPUT} />
             </Field>
-            <Field label="Shop name (Khmer)">
+            <Field label={t('Shop name (Khmer)')}>
               <input value={form.name_km} onChange={change('name_km')} disabled={!editable} maxLength={150} className={INPUT} />
             </Field>
             <div className="sm:col-span-2">
-              <Field label="Address">
+              <Field label={t('Address')}>
                 <input value={form.address} onChange={change('address')} disabled={!editable} maxLength={300} className={INPUT} />
               </Field>
             </div>
-            <Field label="Phone">
+            <Field label={t('Phone')}>
               <input value={form.phone} onChange={change('phone')} disabled={!editable} maxLength={100} className={INPUT} />
             </Field>
-            <Field label="Telegram" hint="@username or t.me link. Online shop customers message you here to get an account.">
+            <Field label={t('Telegram')} hint={t('@username or t.me link. Online shop customers message you here to get an account.')}>
               <input
                 value={form.telegram_url}
                 onChange={change('telegram_url')}
@@ -171,7 +175,7 @@ function ShopForm({ editable }: { editable: boolean }) {
 
           {/* Live preview of the receipt header */}
           <div>
-            <p className="mb-1 text-sm font-medium text-slate-700">Receipt preview</p>
+            <p className="mb-1 text-sm font-medium text-slate-700">{t('Receipt preview')}</p>
             <div className="rounded-lg border border-dashed border-slate-300 bg-white p-4 text-center font-sans text-[11px] leading-snug text-black">
               <p className="text-base font-bold">{form.name_km || '—'}</p>
               <p className="text-[10px] font-semibold">{form.name_en || '—'}</p>
@@ -187,11 +191,11 @@ function ShopForm({ editable }: { editable: boolean }) {
         </div>
       </Section>
 
-      <Section title="Receipts & invoices" subtitle="Options for the payment screen and printouts">
+      <Section title={t('Receipts & invoices')} subtitle={t('Options for the payment screen and printouts')}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
-            label="Big invoice from (USD)"
-            hint="Sales at or above this amount, and credit sales, print the A5 invoice by default. The cashier can still switch."
+            label={t('Big invoice from (USD)')}
+            hint={t('Sales at or above this amount, and credit sales, print the A5 invoice by default. The cashier can still switch.')}
           >
             <div className="relative">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">$</span>
@@ -206,14 +210,14 @@ function ShopForm({ editable }: { editable: boolean }) {
               />
             </div>
           </Field>
-          <Field label="Extra footer text" hint="Optional. Printed above “Thank you”, e.g. return policy or bank account.">
+          <Field label={t('Extra footer text')} hint={t('Optional. Printed above “Thank you”, e.g. return policy or bank account.')}>
             <textarea
               value={form.receipt_footer}
               onChange={change('receipt_footer')}
               disabled={!editable}
               rows={3}
               maxLength={500}
-              placeholder="e.g. Goods sold are not returnable."
+              placeholder={t('e.g. Goods sold are not returnable.')}
               className={INPUT}
             />
           </Field>
@@ -225,7 +229,7 @@ function ShopForm({ editable }: { editable: boolean }) {
           {error && <p className="text-sm text-red-600">{error}</p>}
           {done && !dirty && (
             <p className="flex items-center gap-1 text-sm text-emerald-700">
-              <Check size={16} /> Saved
+              <Check size={16} /> {t('Saved')}
             </p>
           )}
           {dirty && (
@@ -237,7 +241,7 @@ function ShopForm({ editable }: { editable: boolean }) {
               }}
               className="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50"
             >
-              Undo changes
+              {t('Undo changes')}
             </button>
           )}
           <button
@@ -245,7 +249,7 @@ function ShopForm({ editable }: { editable: boolean }) {
             disabled={!dirty || saving}
             className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
           >
-            {saving ? 'Saving…' : 'Save settings'}
+            {saving ? t('Saving…') : t('Save settings')}
           </button>
         </div>
       )}
@@ -256,6 +260,7 @@ function ShopForm({ editable }: { editable: boolean }) {
 // ---------------- Exchange rate ----------------
 
 function ExchangeRateSection({ editable }: { editable: boolean }) {
+  const t = useT()
   const [rates, setRates] = useState<ExchangeRate[] | null>(null)
   const [buy, setBuy] = useState('')
   const [sell, setSell] = useState('')
@@ -267,7 +272,7 @@ function ExchangeRateSection({ editable }: { editable: boolean }) {
     settingsService
       .getRates()
       .then(setRates)
-      .catch((err) => setError(apiError(err, 'Could not load exchange rates.')))
+      .catch((err) => setError(apiError(err, translate('Could not load exchange rates.'))))
   }, [])
 
   const current = rates?.[0]
@@ -286,7 +291,7 @@ function ExchangeRateSection({ editable }: { editable: boolean }) {
       setSell('')
       setDone(true)
     } catch (err) {
-      setError(apiError(err, 'Could not save the rate.'))
+      setError(apiError(err, translate('Could not save the rate.')))
     } finally {
       setSaving(false)
     }
@@ -294,35 +299,35 @@ function ExchangeRateSection({ editable }: { editable: boolean }) {
 
   return (
     <Section
-      title="Exchange rate"
-      subtitle="Riel per $1. New sales use the newest rate; past sales keep the rate they were made with."
+      title={t('Exchange rate')}
+      subtitle={t('Riel per $1. New sales use the newest rate; past sales keep the rate they were made with.')}
     >
       <div className="grid gap-6 lg:grid-cols-2">
         <div>
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-lg bg-slate-50 p-4">
-              <p className="text-xs text-slate-500">Buy rate</p>
+              <p className="text-xs text-slate-500">{t('Buy rate')}</p>
               <p className="mt-1 text-xl font-bold text-slate-900">
                 {current?.usd_buy_rate ? formatKhr(current.usd_buy_rate) : '—'}
               </p>
-              <p className="mt-1 text-xs text-slate-400">For riel the customer pays</p>
+              <p className="mt-1 text-xs text-slate-400">{t('For riel the customer pays')}</p>
             </div>
             <div className="rounded-lg bg-slate-50 p-4">
-              <p className="text-xs text-slate-500">Sell rate</p>
+              <p className="text-xs text-slate-500">{t('Sell rate')}</p>
               <p className="mt-1 text-xl font-bold text-slate-900">
                 {current?.usd_sell_rate ? formatKhr(current.usd_sell_rate) : '—'}
               </p>
-              <p className="mt-1 text-xs text-slate-400">For change given in riel</p>
+              <p className="mt-1 text-xs text-slate-400">{t('For change given in riel')}</p>
             </div>
           </div>
           {current && (
-            <p className="mt-2 text-xs text-slate-400">Since {new Date(current.effective_at).toLocaleString('en-GB')}</p>
+            <p className="mt-2 text-xs text-slate-400">{t('Since {time}', { time: new Date(current.effective_at).toLocaleString(dateLocale()) })}</p>
           )}
 
           {editable && (
             <form onSubmit={submit} className="mt-4 space-y-3">
               <div className="grid grid-cols-2 gap-3">
-                <Field label="New buy rate">
+                <Field label={t('New buy rate')}>
                   <input
                     type="number"
                     min={1}
@@ -336,7 +341,7 @@ function ExchangeRateSection({ editable }: { editable: boolean }) {
                     className={INPUT}
                   />
                 </Field>
-                <Field label="New sell rate">
+                <Field label={t('New sell rate')}>
                   <input
                     type="number"
                     min={1}
@@ -357,11 +362,11 @@ function ExchangeRateSection({ editable }: { editable: boolean }) {
                   disabled={saving || !buy || !sell}
                   className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                 >
-                  {saving ? 'Saving…' : 'Set new rate'}
+                  {saving ? t('Saving…') : t('Set new rate')}
                 </button>
                 {done && (
                   <span className="flex items-center gap-1 text-sm text-emerald-700">
-                    <Check size={16} /> Rate updated
+                    <Check size={16} /> {t('Rate updated')}
                   </span>
                 )}
               </div>
@@ -371,26 +376,26 @@ function ExchangeRateSection({ editable }: { editable: boolean }) {
         </div>
 
         <div>
-          <p className="mb-2 text-sm font-medium text-slate-700">History</p>
+          <p className="mb-2 text-sm font-medium text-slate-700">{t('History')}</p>
           {!rates ? (
             <div className="h-40 animate-pulse rounded-lg bg-slate-50" />
           ) : rates.length === 0 ? (
-            <p className="text-sm text-slate-400">No rate set yet.</p>
+            <p className="text-sm text-slate-400">{t('No rate set yet.')}</p>
           ) : (
             <div className="max-h-64 overflow-y-auto rounded-lg border border-slate-100">
               <table className="w-full text-sm">
                 <thead className="sticky top-0 bg-slate-50 text-xs text-slate-500">
                   <tr>
-                    <th className="px-3 py-2 text-left font-medium">From</th>
-                    <th className="px-3 py-2 text-right font-medium">Buy</th>
-                    <th className="px-3 py-2 text-right font-medium">Sell</th>
+                    <th className="px-3 py-2 text-left font-medium">{t('From')}</th>
+                    <th className="px-3 py-2 text-right font-medium">{t('Buy')}</th>
+                    <th className="px-3 py-2 text-right font-medium">{t('Sell')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rates.map((r, i) => (
                     <tr key={r.id} className="border-t border-slate-50">
                       <td className="px-3 py-1.5 text-slate-600">
-                        {new Date(r.effective_at).toLocaleString('en-GB', {
+                        {new Date(r.effective_at).toLocaleString(dateLocale(), {
                           day: 'numeric',
                           month: 'short',
                           year: 'numeric',
@@ -398,7 +403,7 @@ function ExchangeRateSection({ editable }: { editable: boolean }) {
                           minute: '2-digit',
                         })}
                         {i === 0 && (
-                          <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">current</span>
+                          <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">{t('current')}</span>
                         )}
                       </td>
                       <td className="px-3 py-1.5 text-right text-slate-800">{r.usd_buy_rate ? formatKhr(r.usd_buy_rate) : '—'}</td>
@@ -411,6 +416,63 @@ function ExchangeRateSection({ editable }: { editable: boolean }) {
           )}
         </div>
       </div>
+    </Section>
+  )
+}
+
+// ---------------- Selling out-of-stock items (admins only) ----------------
+
+function StockSection() {
+  const t = useT()
+  const allow = useShopSettings((s) => s.settings.allow_negative_stock)
+  const loaded = useShopSettings((s) => s.loaded)
+  const setSaved = useShopSettings((s) => s.set)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  const toggle = async () => {
+    setSaving(true)
+    setError('')
+    try {
+      setSaved(await settingsService.setAllowNegativeStock(!allow))
+    } catch (err) {
+      setError(apiError(err, t('Could not save the settings.')))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Section title={t('Out-of-stock items')} subtitle={t('Admins only')}>
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex gap-3">
+          <PackageX size={22} className={`mt-0.5 shrink-0 ${allow ? 'text-amber-600' : 'text-slate-400'}`} />
+          <div>
+            <p className="font-medium text-slate-800">{t('Allow selling when out of stock')}</p>
+            <p className="mt-1 text-sm text-slate-500">
+              {allow
+                ? t('ON: the POS and online shop can sell items even when stock is 0. Stock can go below zero, so fix it later with a purchase or a stock count.')
+                : t('OFF: items with no stock can’t be sold. The POS blocks the sale until stock is added.')}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={allow}
+          aria-label={t('Allow selling when out of stock')}
+          onClick={toggle}
+          disabled={saving || !loaded}
+          className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition disabled:opacity-50 ${
+            allow ? 'bg-amber-500' : 'bg-slate-300'
+          }`}
+        >
+          <span
+            className={`inline-block h-5 w-5 rounded-full bg-white shadow transition ${allow ? 'translate-x-6' : 'translate-x-1'}`}
+          />
+        </button>
+      </div>
+      {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
     </Section>
   )
 }

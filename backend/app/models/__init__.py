@@ -24,8 +24,10 @@ from app.models.shift import Shift
 from app.models.sale import Sale
 from app.models.sale_item import SaleItem
 from app.models.payment import Payment
+from app.models.sale_edit import SaleEdit
 from app.models.price_group import PriceGroup
 from app.models.price_group_price import PriceGroupPrice
 from app.models.shop_setting import ShopSetting
 from app.models.online_order import OnlineOrder, OnlineOrderItem
 from app.models.attendance import Attendance, AttendanceQrCode
+from app.models.staff import EmployeePay, StaffRequest, StaffLoan, Payslip, PayslipLoanDeduction

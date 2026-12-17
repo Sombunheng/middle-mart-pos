@@ -7,8 +7,10 @@ import { apiError } from '../services/customerService'
 import type { Unit, UnitInput } from '../types/unit'
 
 import ConfirmDialog from '../components/ConfirmDialog'
+import { translate, useT } from '../i18n'
 
 export default function Units() {
+  const t = useT()
   const [units, setUnits] = useState<Unit[]>([])
   const [usage, setUsage] = useState<Record<number, number>>({}) // unit id -> products using it
   const [loading, setLoading] = useState(true)
@@ -33,7 +35,7 @@ export default function Units() {
       setUnits(unitList)
       setUsage(counts)
     } catch (err) {
-      setError(apiError(err, 'Failed to load units.'))
+      setError(apiError(err, translate('Failed to load units.')))
     } finally {
       setLoading(false)
     }
@@ -58,10 +60,10 @@ export default function Units() {
   const handleSave = async (data: UnitInput) => {
     if (formUnit) {
       await unitService.update(formUnit.id, data)
-      setNotice({ type: 'ok', text: `Updated ${data.name_en}.` })
+      setNotice({ type: 'ok', text: translate('Updated {name}.', { name: data.name_en }) })
     } else {
       await unitService.create(data)
-      setNotice({ type: 'ok', text: `Added ${data.name_en}.` })
+      setNotice({ type: 'ok', text: translate('Added {name}.', { name: data.name_en }) })
     }
     setFormUnit(undefined)
     await loadUnits()
@@ -72,10 +74,10 @@ export default function Units() {
     setWorking(true)
     try {
       await unitService.remove(deleting.id)
-      setNotice({ type: 'ok', text: `Deleted ${deleting.name_en}.` })
+      setNotice({ type: 'ok', text: translate('Deleted {name}.', { name: deleting.name_en }) })
       await loadUnits()
     } catch (err) {
-      setNotice({ type: 'error', text: apiError(err, 'Could not delete the unit.') })
+      setNotice({ type: 'error', text: apiError(err, translate('Could not delete the unit.')) })
     } finally {
       setWorking(false)
       setDeleting(null)
@@ -89,14 +91,14 @@ export default function Units() {
       {/* Heading */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Units</h1>
-          <p className="mt-1 text-sm text-slate-500">Units of measure used to sell and buy products (Can, Pack, Case…).</p>
+          <h1 className="text-2xl font-bold text-slate-900">{t('Units')}</h1>
+          <p className="mt-1 text-sm text-slate-500">{t('Units of measure used to sell and buy products (Can, Pack, Case…).')}</p>
         </div>
         <button
           onClick={() => setFormUnit(null)}
           className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
         >
-          <Plus size={18} /> Add Unit
+          <Plus size={18} /> {t('Add Unit')}
         </button>
       </div>
 
@@ -115,9 +117,9 @@ export default function Units() {
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col justify-between gap-4 border-b border-slate-100 p-4 sm:p-5 lg:flex-row lg:items-center">
           <div>
-            <h2 className="font-bold text-slate-800">Unit List</h2>
+            <h2 className="font-bold text-slate-800">{t('Unit List')}</h2>
             <p className="mt-1 text-xs text-slate-400">
-              {loading ? 'Loading…' : `${filtered.length} of ${units.length} units`}
+              {loading ? t('Loading…') : t('{n} of {total} units', { n: filtered.length, total: units.length })}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -126,7 +128,7 @@ export default function Units() {
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search unit name…"
+                placeholder={t('Search unit name…')}
                 className="w-full text-sm outline-none"
               />
             </div>
@@ -135,25 +137,25 @@ export default function Units() {
               disabled={loading}
               className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50"
             >
-              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> Refresh
+              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> {t('Refresh')}
             </button>
           </div>
         </div>
 
         {loading && units.length === 0 ? (
-          <div className="py-16 text-center text-sm text-slate-400">Loading units…</div>
+          <div className="py-16 text-center text-sm text-slate-400">{t('Loading units…')}</div>
         ) : error ? (
           <div className="p-8 text-center">
             <p className="text-sm text-red-600">{error}</p>
             <button onClick={loadUnits} className="mt-3 text-sm font-semibold text-blue-600">
-              Try again
+              {t('Try again')}
             </button>
           </div>
         ) : filtered.length === 0 ? (
           <div className="py-16 text-center">
             <Ruler size={40} className="mx-auto text-slate-300" />
-            <p className="mt-3 font-medium text-slate-600">No units found</p>
-            <p className="mt-1 text-sm text-slate-400">Try another search or add a new unit.</p>
+            <p className="mt-3 font-medium text-slate-600">{t('No units found')}</p>
+            <p className="mt-1 text-sm text-slate-400">{t('Try another search or add a new unit.')}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -161,10 +163,10 @@ export default function Units() {
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50 text-xs text-slate-500">
                   <th className="hidden px-5 py-4 sm:table-cell">#</th>
-                  <th className="px-5 py-4">Name (English)</th>
-                  <th className="px-5 py-4">Name (Khmer)</th>
-                  <th className="px-5 py-4 text-right">Used by</th>
-                  <th className="px-5 py-4 text-right">Actions</th>
+                  <th className="px-5 py-4">{t('Name (English)')}</th>
+                  <th className="px-5 py-4">{t('Name (Khmer)')}</th>
+                  <th className="px-5 py-4 text-right">{t('Used by')}</th>
+                  <th className="px-5 py-4 text-right">{t('Actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -181,16 +183,16 @@ export default function Units() {
                         <button
                           onClick={() => setFormUnit(u)}
                           className={`${iconButton} text-blue-600`}
-                          title="Edit"
-                          aria-label={`Edit ${u.name_en}`}
+                          title={t('Edit')}
+                          aria-label={t('Edit {name}', { name: u.name_en })}
                         >
                           <Edit size={17} />
                         </button>
                         <button
                           onClick={() => setDeleting(u)}
                           className={`${iconButton} text-red-500`}
-                          title="Delete"
-                          aria-label={`Delete ${u.name_en}`}
+                          title={t('Delete')}
+                          aria-label={t('Delete {name}', { name: u.name_en })}
                         >
                           <Trash2 size={17} />
                         </button>
@@ -211,14 +213,13 @@ export default function Units() {
       {deleting && (
         <ConfirmDialog
           danger
-          title="Delete this unit?"
+          title={t('Delete this unit?')}
           message={
             <>
-              <b>{deleting.name_en}</b> ({deleting.name_km}) will be removed permanently. Units used by a product
-              can't be deleted.
+              <b>{deleting.name_en}</b> ({deleting.name_km}) {t("will be removed permanently. Units used by a product can't be deleted.")}
             </>
           }
-          confirmLabel={working ? 'Deleting…' : 'Yes, delete'}
+          confirmLabel={working ? t('Deleting…') : t('Yes, delete')}
           onConfirm={runDelete}
           onCancel={() => !working && setDeleting(null)}
         />
@@ -238,6 +239,7 @@ function UnitFormModal({
   onSave: (data: UnitInput) => Promise<void>
   onClose: () => void
 }) {
+  const t = useT()
   const [nameEn, setNameEn] = useState(unit?.name_en ?? '')
   const [nameKm, setNameKm] = useState(unit?.name_km ?? '')
   const [saving, setSaving] = useState(false)
@@ -255,14 +257,14 @@ function UnitFormModal({
     e.preventDefault()
     setError('')
     if (!nameEn.trim() || !nameKm.trim()) {
-      setError('Both English and Khmer names are required.')
+      setError(translate('Both English and Khmer names are required.'))
       return
     }
     setSaving(true)
     try {
       await onSave({ name_en: nameEn.trim(), name_km: nameKm.trim() })
     } catch (err) {
-      setError(apiError(err, 'Could not save the unit.'))
+      setError(apiError(err, translate('Could not save the unit.')))
     } finally {
       setSaving(false)
     }
@@ -281,7 +283,7 @@ function UnitFormModal({
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             <X size={20} />
           </button>
@@ -291,12 +293,12 @@ function UnitFormModal({
           <div className="space-y-4 p-5">
             <div>
               <label className={labelClass}>
-                Name (English) <span className="text-red-500">*</span>
+                {t('Name (English)')} <span className="text-red-500">*</span>
               </label>
               <input
                 value={nameEn}
                 onChange={(e) => setNameEn(e.target.value)}
-                placeholder="e.g. Can"
+                placeholder={t('e.g. Can')}
                 maxLength={50}
                 disabled={saving}
                 className={inputClass}
@@ -305,7 +307,7 @@ function UnitFormModal({
             </div>
             <div>
               <label className={labelClass}>
-                Name (Khmer) <span className="text-red-500">*</span>
+                {t('Name (Khmer)')} <span className="text-red-500">*</span>
               </label>
               <input
                 value={nameKm}
@@ -326,14 +328,14 @@ function UnitFormModal({
               disabled={saving}
               className="flex-1 rounded-lg border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
-              Cancel
+              {t('Cancel')}
             </button>
             <button
               type="submit"
               disabled={saving}
               className="flex-1 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
             >
-              {saving ? 'Saving…' : unit ? 'Save Changes' : 'Add Unit'}
+              {saving ? t('Saving…') : unit ? t('Save Changes') : t('Add Unit')}
             </button>
           </div>
         </form>

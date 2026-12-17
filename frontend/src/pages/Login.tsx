@@ -4,10 +4,13 @@ import { useNavigate } from 'react-router-dom'
 import { Store, Lock, User, Eye, EyeOff } from 'lucide-react'
 
 import { useAuth } from '../contexts/AuthContext'
+import LanguageSwitch from '../components/LanguageSwitch'
+import { useT } from '../i18n'
 
 export default function Login() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  const t = useT()
 
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -26,7 +29,7 @@ export default function Login() {
       navigate('/', { replace: true })
     } catch (err: any) {
       setError(
-        err.response?.data?.detail || 'Login failed. Please check your credentials.'
+        err.response?.data?.detail || t('Login failed. Please check your credentials.')
       )
     } finally {
       setLoading(false)
@@ -37,6 +40,10 @@ export default function Login() {
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
 
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+
+        <div className="-mt-2 mb-2 flex justify-end">
+          <LanguageSwitch />
+        </div>
 
         {/* Logo */}
         <div className="mb-8 text-center">
@@ -49,7 +56,7 @@ export default function Login() {
           </h1>
 
           <p className="mt-2 text-sm text-slate-500">
-            POS Management System
+            {t('POS Management System')}
           </p>
         </div>
 
@@ -58,7 +65,7 @@ export default function Login() {
 
           <div>
             <label className="mb-2 block text-sm font-medium text-slate-700">
-              Username
+              {t('Username')}
             </label>
 
             <div className="flex items-center gap-3 rounded-lg border border-slate-200 px-3 focus-within:border-blue-500">
@@ -68,7 +75,7 @@ export default function Login() {
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Enter your username"
+                placeholder={t('Enter your username')}
                 required
                 autoComplete="username"
                 className="w-full py-3 text-sm outline-none"
@@ -78,7 +85,7 @@ export default function Login() {
 
           <div>
             <label className="mb-2 block text-sm font-medium text-slate-700">
-              Password
+              {t('Password')}
             </label>
 
             <div className="flex items-center gap-3 rounded-lg border border-slate-200 px-3 focus-within:border-blue-500">
@@ -88,7 +95,7 @@ export default function Login() {
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
+                placeholder={t('Enter your password')}
                 required
                 autoComplete="current-password"
                 className="w-full py-3 text-sm outline-none"
@@ -98,7 +105,7 @@ export default function Login() {
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="text-slate-400"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? t('Hide password') : t('Show password')}
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
@@ -116,13 +123,13 @@ export default function Login() {
             disabled={loading}
             className="w-full rounded-lg bg-blue-600 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
           >
-            {loading ? 'Signing in...' : 'Sign In'}
+            {loading ? t('Signing in...') : t('Sign In')}
           </button>
 
         </form>
 
         <p className="mt-8 text-center text-xs text-slate-400">
-          © 2026 Middle Mart. All rights reserved.
+          {t('© 2026 Middle Mart. All rights reserved.')}
         </p>
 
       </div>

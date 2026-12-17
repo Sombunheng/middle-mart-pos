@@ -94,6 +94,20 @@ class SaleCreate(BaseModel):
     )
 
 
+# Edit a sold invoice in place (same invoice number)
+class SaleEditRequest(BaseModel):
+    # The editor's open shift: money taken or given back now goes in its drawer
+    shift_id: int = Field(gt=0)
+    customer_id: int | None = Field(default=None, gt=0)
+    sale_type: Literal["small", "big"] = "small"
+    discount_usd: Decimal = Field(default=Decimal("0.00"), ge=0, decimal_places=2)
+    change_currency: Literal["USD", "KHR"] = "USD"
+    # Extra money taken now (what was paid before still counts)
+    payments: list[PaymentCreate] = Field(default_factory=list)
+    items: list[SaleItemCreate] = Field(min_length=1)
+    reason: str | None = Field(default=None, max_length=300)
+
+
 class SaleStatusUpdate(BaseModel):
 
     status: Literal["voided", "refunded"]

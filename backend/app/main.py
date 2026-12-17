@@ -45,6 +45,7 @@ from app.api.routes import  (
     online_orders,
     attendance,
     backups,
+    staff,
 )
 
 
@@ -109,6 +110,7 @@ app.include_router(shop.router)
 app.include_router(online_orders.router)
 app.include_router(attendance.router)
 app.include_router(backups.router)
+app.include_router(staff.router)
 
 
 

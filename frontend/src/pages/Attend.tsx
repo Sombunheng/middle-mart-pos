@@ -6,9 +6,12 @@ import { useAuth } from '../contexts/AuthContext'
 import { apiError } from '../services/customerService'
 import { attendanceService, claimCode, formatDay, formatMinutes, formatTime } from '../services/attendanceService'
 import type { AttendanceRecord, MyAttendance } from '../types/attendance'
+import { translate, useT } from '../i18n'
+import LanguageSwitch from '../components/LanguageSwitch'
 
 // Phone page opened by scanning the shop's attendance QR code: /attend?t=<code>
 export default function Attend() {
+  const t = useT()
   const { user, loading } = useAuth()
   const [params] = useSearchParams()
   const token = params.get('t') ?? ''
@@ -22,7 +25,7 @@ export default function Attend() {
     let stopped = false
     claimCode(token)
       .then((t) => !stopped && setTicket(t.ticket))
-      .catch((err) => !stopped && setClaimError(apiError(err, 'Could not read the QR code.')))
+      .catch((err) => !stopped && setClaimError(apiError(err, translate('Could not read the QR code.'))))
     return () => {
       stopped = true
     }
@@ -37,26 +40,29 @@ export default function Attend() {
           </div>
           <span className="text-lg font-bold">Middle Mart</span>
         </div>
+        <div className="-mt-3 mb-4 flex justify-center">
+          <LanguageSwitch />
+        </div>
 
         {token && claimError ? (
           <Card>
             <div className="py-4 text-center">
               <AlertTriangle size={40} className="mx-auto text-amber-500" />
-              <p className="mt-3 font-semibold text-slate-700">Scan again</p>
+              <p className="mt-3 font-semibold text-slate-700">{t('Scan again')}</p>
               <p className="mt-1 text-sm text-slate-500">{claimError}</p>
             </div>
           </Card>
         ) : loading || (token && !ticket) ? (
           <Card>
-            <p className="py-6 text-center text-sm text-slate-400">Loading…</p>
+            <p className="py-6 text-center text-sm text-slate-400">{t('Loading…')}</p>
           </Card>
         ) : !token ? (
           <Card>
             <div className="py-4 text-center">
               <QrCode size={40} className="mx-auto text-slate-300" />
-              <p className="mt-3 font-semibold text-slate-700">Scan the QR code</p>
+              <p className="mt-3 font-semibold text-slate-700">{t('Scan the QR code')}</p>
               <p className="mt-1 text-sm text-slate-500">
-                To check in or out, scan the attendance QR code on the shop screen with your phone camera.
+                {t('To check in or out, scan the attendance QR code on the shop screen with your phone camera.')}
               </p>
             </div>
           </Card>
@@ -75,6 +81,7 @@ function Card({ children }: { children: ReactNode }) {
 }
 
 function LoginCard() {
+  const t = useT()
   const { login } = useAuth()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -88,7 +95,7 @@ function LoginCard() {
     try {
       await login(username.trim(), password)
     } catch (err) {
-      setError(apiError(err, 'Could not log in.'))
+      setError(apiError(err, translate('Could not log in.')))
       setBusy(false)
     }
   }
@@ -98,13 +105,13 @@ function LoginCard() {
 
   return (
     <Card>
-      <h1 className="text-lg font-bold text-slate-900">Log in to check in or out</h1>
-      <p className="mt-1 text-sm text-slate-500">Use your staff username and password.</p>
+      <h1 className="text-lg font-bold text-slate-900">{t('Log in to check in or out')}</h1>
+      <p className="mt-1 text-sm text-slate-500">{t('Use your staff username and password.')}</p>
       <form onSubmit={submit} className="mt-5 space-y-3">
         <input
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          placeholder="Username"
+          placeholder={t('Username')}
           autoCapitalize="none"
           autoComplete="username"
           className={input}
@@ -113,7 +120,7 @@ function LoginCard() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           type="password"
-          placeholder="Password"
+          placeholder={t('Password')}
           autoComplete="current-password"
           className={input}
         />
@@ -122,7 +129,7 @@ function LoginCard() {
           disabled={busy || !username.trim() || !password}
           className="w-full rounded-lg bg-blue-600 py-3 text-base font-semibold text-white disabled:opacity-60"
         >
-          {busy ? 'Logging in…' : 'Log in'}
+          {busy ? t('Logging in…') : t('Log in')}
         </button>
       </form>
     </Card>
@@ -130,6 +137,7 @@ function LoginCard() {
 }
 
 function CheckCard({ ticket }: { ticket: string }) {
+  const t = useT()
   const { user, logout } = useAuth()
   const [me, setMe] = useState<MyAttendance | null>(null)
   const [busy, setBusy] = useState(false)
@@ -140,7 +148,7 @@ function CheckCard({ ticket }: { ticket: string }) {
     try {
       setMe(await attendanceService.me())
     } catch (err) {
-      setError(apiError(err, 'Could not load your attendance.'))
+      setError(apiError(err, translate('Could not load your attendance.')))
     }
   }, [])
 
@@ -156,7 +164,7 @@ function CheckCard({ ticket }: { ticket: string }) {
       setDone({ action, record })
       await load()
     } catch (err) {
-      setError(apiError(err, 'That did not work.'))
+      setError(apiError(err, translate('That did not work.')))
       await load()
     } finally {
       setBusy(false)
@@ -169,19 +177,19 @@ function CheckCard({ ticket }: { ticket: string }) {
         <div className="py-2 text-center">
           <CheckCircle2 size={56} className="mx-auto text-emerald-500" />
           <p className="mt-3 text-xl font-bold text-slate-900">
-            {done.action === 'in' ? 'Checked in' : 'Checked out'}
+            {done.action === 'in' ? t('Checked in') : t('Checked out')}
           </p>
           <p className="mt-1 text-4xl font-bold text-slate-800 tabular-nums">
             {formatTime(done.action === 'in' ? done.record.check_in_at : done.record.check_out_at!)}
           </p>
           <p className="mt-2 text-sm text-slate-500">
             {user?.full_name}
-            {done.action === 'out' && ` · worked ${formatMinutes(done.record.minutes)}`}
+            {done.action === 'out' && ` · ${t('worked {time}', { time: formatMinutes(done.record.minutes) })}`}
           </p>
         </div>
         <Recent records={me?.recent ?? []} />
         <button onClick={logout} className="mt-4 w-full text-sm font-semibold text-slate-400">
-          Log out
+          {t('Log out')}
         </button>
       </Card>
     )
@@ -191,16 +199,16 @@ function CheckCard({ ticket }: { ticket: string }) {
 
   return (
     <Card>
-      <p className="text-sm text-slate-500">Hello,</p>
+      <p className="text-sm text-slate-500">{t('Hello,')}</p>
       <p className="text-xl font-bold text-slate-900">{user?.full_name}</p>
 
       {!me ? (
-        <p className="py-6 text-center text-sm text-slate-400">{error || 'Loading…'}</p>
+        <p className="py-6 text-center text-sm text-slate-400">{error || t('Loading…')}</p>
       ) : (
         <>
           <p className="mt-4 flex items-center gap-2 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
             <Clock size={16} className="shrink-0 text-slate-400" />
-            {open ? `At work since ${formatTime(open.check_in_at)}` : 'You are not checked in.'}
+            {open ? t('At work since {time}.', { time: formatTime(open.check_in_at) }) : t('You are not checked in.')}
           </p>
 
           {error && <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</p>}
@@ -213,7 +221,7 @@ function CheckCard({ ticket }: { ticket: string }) {
             }`}
           >
             {open ? <LogOut size={22} /> : <LogIn size={22} />}
-            {busy ? 'Saving…' : open ? 'Check out' : 'Check in'}
+            {busy ? t('Saving…') : open ? t('Check out') : t('Check in')}
           </button>
 
           <Recent records={me.recent} />
@@ -221,23 +229,24 @@ function CheckCard({ ticket }: { ticket: string }) {
       )}
 
       <button onClick={logout} className="mt-4 w-full text-sm font-semibold text-slate-400">
-        Not {user?.full_name}? Log out
+        {t('Not {name}? Log out', { name: user?.full_name ?? '' })}
       </button>
     </Card>
   )
 }
 
 function Recent({ records }: { records: AttendanceRecord[] }) {
+  const t = useT()
   if (records.length === 0) return null
   return (
     <div className="mt-6 border-t border-slate-100 pt-4">
-      <p className="mb-2 text-xs font-bold tracking-wide text-slate-400 uppercase">Recent</p>
+      <p className="mb-2 text-xs font-bold tracking-wide text-slate-400 uppercase">{t('Recent')}</p>
       <ul className="space-y-1.5 text-sm">
         {records.slice(0, 5).map((r) => (
           <li key={r.id} className="flex justify-between text-slate-600">
             <span>{formatDay(r.check_in_at)}</span>
             <span className="tabular-nums">
-              {formatTime(r.check_in_at)} – {r.check_out_at ? formatTime(r.check_out_at) : r.missing_check_out ? '?' : 'now'}
+              {formatTime(r.check_in_at)} – {r.check_out_at ? formatTime(r.check_out_at) : r.missing_check_out ? '?' : t('now')}
             </span>
           </li>
         ))}

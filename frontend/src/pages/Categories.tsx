@@ -7,10 +7,12 @@ import { apiError } from '../services/customerService'
 import type { CategoryInput, CategoryWithCounts } from '../types/category'
 
 import ConfirmDialog from '../components/ConfirmDialog'
+import { translate, useT } from '../i18n'
 
 type UsageFilter = 'all' | 'used' | 'empty'
 
 export default function Categories() {
+  const t = useT()
   const [categories, setCategories] = useState<CategoryWithCounts[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -29,7 +31,7 @@ export default function Categories() {
     try {
       setCategories(await categoryService.getWithCounts())
     } catch (err) {
-      setError(apiError(err, 'Failed to load categories.'))
+      setError(apiError(err, translate('Failed to load categories.')))
     } finally {
       setLoading(false)
     }
@@ -60,10 +62,10 @@ export default function Categories() {
   const handleSave = async (data: CategoryInput) => {
     if (formCategory) {
       await categoryService.update(formCategory.id, data)
-      setNotice({ type: 'ok', text: `Updated ${data.name_en}.` })
+      setNotice({ type: 'ok', text: translate('Updated {name}.', { name: data.name_en }) })
     } else {
       await categoryService.create(data)
-      setNotice({ type: 'ok', text: `Added ${data.name_en}.` })
+      setNotice({ type: 'ok', text: translate('Added {name}.', { name: data.name_en }) })
     }
     setFormCategory(undefined)
     await load()
@@ -74,10 +76,10 @@ export default function Categories() {
     setWorking(true)
     try {
       await categoryService.remove(deleting.id)
-      setNotice({ type: 'ok', text: `Deleted ${deleting.name_en}.` })
+      setNotice({ type: 'ok', text: translate('Deleted {name}.', { name: deleting.name_en }) })
       await load()
     } catch (err) {
-      setNotice({ type: 'error', text: apiError(err, 'Could not delete the category.') })
+      setNotice({ type: 'error', text: apiError(err, translate('Could not delete the category.')) })
     } finally {
       setWorking(false)
       setDeleting(null)
@@ -91,22 +93,22 @@ export default function Categories() {
       {/* Heading */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Categories</h1>
-          <p className="mt-1 text-sm text-slate-500">Groups for products, used for filtering in Products and the POS.</p>
+          <h1 className="text-2xl font-bold text-slate-900">{t('Categories')}</h1>
+          <p className="mt-1 text-sm text-slate-500">{t('Groups for products, used for filtering in Products and the POS.')}</p>
         </div>
         <button
           onClick={() => setFormCategory(null)}
           className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
         >
-          <Plus size={18} /> Add Category
+          <Plus size={18} /> {t('Add Category')}
         </button>
       </div>
 
       {/* Summary (click to filter) */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat
-          label="Categories"
-          hint="Show all"
+          label={t('Categories')}
+          hint={t('Show all')}
           value={loading ? undefined : categories.length}
           active={usage === 'all' && !search}
           onClick={() => {
@@ -115,22 +117,22 @@ export default function Categories() {
           }}
         />
         <Stat
-          label="In use"
-          hint={usage === 'used' ? 'Showing these' : 'Show these'}
+          label={t('In use')}
+          hint={usage === 'used' ? translate('Showing these') : translate('Show these')}
           value={loading ? undefined : inUse}
           valueClass="text-emerald-600"
           active={usage === 'used'}
           onClick={() => setUsage(usage === 'used' ? 'all' : 'used')}
         />
         <Stat
-          label="Empty (no products)"
-          hint={usage === 'empty' ? 'Showing these' : 'Show these'}
+          label={t('Empty (no products)')}
+          hint={usage === 'empty' ? translate('Showing these') : translate('Show these')}
           value={loading ? undefined : categories.length - inUse}
           valueClass={categories.length - inUse ? 'text-amber-600' : 'text-slate-900'}
           active={usage === 'empty'}
           onClick={() => setUsage(usage === 'empty' ? 'all' : 'empty')}
         />
-        <Stat label="Products" hint="Open Products →" value={loading ? undefined : totalProducts} to="/products" />
+        <Stat label={t('Products')} hint={t('Open Products →')} value={loading ? undefined : totalProducts} to="/products" />
       </div>
 
       {notice && (
@@ -148,9 +150,9 @@ export default function Categories() {
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col justify-between gap-4 border-b border-slate-100 p-4 sm:p-5 lg:flex-row lg:items-center">
           <div>
-            <h2 className="font-bold text-slate-800">Category List</h2>
+            <h2 className="font-bold text-slate-800">{t('Category List')}</h2>
             <p className="mt-1 text-xs text-slate-400">
-              {loading ? 'Loading…' : `${filtered.length} of ${categories.length} categories`}
+              {loading ? t('Loading…') : t('{n} of {total} categories', { n: filtered.length, total: categories.length })}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:flex sm:items-center">
@@ -159,7 +161,7 @@ export default function Categories() {
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search category name…"
+                placeholder={t('Search category name…')}
                 className="w-full text-sm outline-none"
               />
             </div>
@@ -167,36 +169,36 @@ export default function Categories() {
               value={usage}
               onChange={(e) => setUsage(e.target.value as UsageFilter)}
               className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none"
-              aria-label="Usage"
+              aria-label={t('Usage')}
             >
-              <option value="all">All categories</option>
-              <option value="used">In use</option>
-              <option value="empty">Empty</option>
+              <option value="all">{t('All categories')}</option>
+              <option value="used">{t('In use')}</option>
+              <option value="empty">{t('Empty')}</option>
             </select>
             <button
               onClick={load}
               disabled={loading}
               className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50"
             >
-              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> Refresh
+              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> {t('Refresh')}
             </button>
           </div>
         </div>
 
         {loading && categories.length === 0 ? (
-          <div className="py-16 text-center text-sm text-slate-400">Loading categories…</div>
+          <div className="py-16 text-center text-sm text-slate-400">{t('Loading categories…')}</div>
         ) : error ? (
           <div className="p-8 text-center">
             <p className="text-sm text-red-600">{error}</p>
             <button onClick={load} className="mt-3 text-sm font-semibold text-blue-600">
-              Try again
+              {t('Try again')}
             </button>
           </div>
         ) : filtered.length === 0 ? (
           <div className="py-16 text-center">
             <Tags size={40} className="mx-auto text-slate-300" />
-            <p className="mt-3 font-medium text-slate-600">No categories found</p>
-            <p className="mt-1 text-sm text-slate-400">Try another search or add a new category.</p>
+            <p className="mt-3 font-medium text-slate-600">{t('No categories found')}</p>
+            <p className="mt-1 text-sm text-slate-400">{t('Try another search or add a new category.')}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -204,10 +206,10 @@ export default function Categories() {
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50 text-xs text-slate-500">
                   <th className="hidden px-5 py-4 sm:table-cell">#</th>
-                  <th className="px-5 py-4">Name (English)</th>
-                  <th className="px-5 py-4">Name (Khmer)</th>
-                  <th className="px-5 py-4 text-right">Products</th>
-                  <th className="px-5 py-4 text-right">Actions</th>
+                  <th className="px-5 py-4">{t('Name (English)')}</th>
+                  <th className="px-5 py-4">{t('Name (Khmer)')}</th>
+                  <th className="px-5 py-4 text-right">{t('Products')}</th>
+                  <th className="px-5 py-4 text-right">{t('Actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -221,7 +223,7 @@ export default function Categories() {
                         <Link
                           to={`/products?category=${c.id}`}
                           className="font-medium text-blue-600 hover:underline"
-                          title="Show these products"
+                          title={t('Show these products')}
                         >
                           {c.product_count} product{c.product_count > 1 ? 's' : ''}
                           {c.active_product_count < c.product_count && (
@@ -239,8 +241,8 @@ export default function Categories() {
                         <button
                           onClick={() => setFormCategory(c)}
                           className={`${iconButton} text-blue-600`}
-                          title="Edit"
-                          aria-label={`Edit ${c.name_en}`}
+                          title={t('Edit')}
+                          aria-label={t('Edit {name}', { name: c.name_en })}
                         >
                           <Edit size={17} />
                         </button>
@@ -250,10 +252,10 @@ export default function Categories() {
                           className={`${iconButton} text-red-500`}
                           title={
                             c.product_count > 0
-                              ? 'Move its products to another category before deleting'
-                              : 'Delete'
+                              ? translate('Move its products to another category before deleting')
+                              : translate('Delete')
                           }
-                          aria-label={`Delete ${c.name_en}`}
+                          aria-label={t('Delete {name}', { name: c.name_en })}
                         >
                           <Trash2 size={17} />
                         </button>
@@ -278,13 +280,13 @@ export default function Categories() {
       {deleting && (
         <ConfirmDialog
           danger
-          title="Delete this category?"
+          title={t('Delete this category?')}
           message={
             <>
-              <b>{deleting.name_en}</b> ({deleting.name_km}) will be removed permanently.
+              <b>{deleting.name_en}</b> ({deleting.name_km}) {t('will be removed permanently.')}
             </>
           }
-          confirmLabel={working ? 'Deleting…' : 'Yes, delete'}
+          confirmLabel={working ? t('Deleting…') : t('Yes, delete')}
           onConfirm={runDelete}
           onCancel={() => !working && setDeleting(null)}
         />
@@ -342,6 +344,7 @@ function CategoryFormModal({
   onSave: (data: CategoryInput) => Promise<void>
   onClose: () => void
 }) {
+  const t = useT()
   const [nameEn, setNameEn] = useState(category?.name_en ?? '')
   const [nameKm, setNameKm] = useState(category?.name_km ?? '')
   const [saving, setSaving] = useState(false)
@@ -359,14 +362,14 @@ function CategoryFormModal({
     e.preventDefault()
     setError('')
     if (!nameEn.trim() || !nameKm.trim()) {
-      setError('Both English and Khmer names are required.')
+      setError(translate('Both English and Khmer names are required.'))
       return
     }
     setSaving(true)
     try {
       await onSave({ name_en: nameEn.trim(), name_km: nameKm.trim() })
     } catch (err) {
-      setError(apiError(err, 'Could not save the category.'))
+      setError(apiError(err, translate('Could not save the category.')))
     } finally {
       setSaving(false)
     }
@@ -385,7 +388,7 @@ function CategoryFormModal({
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             <X size={20} />
           </button>
@@ -395,12 +398,12 @@ function CategoryFormModal({
           <div className="space-y-4 p-5">
             <div>
               <label className={labelClass}>
-                Name (English) <span className="text-red-500">*</span>
+                {t('Name (English)')} <span className="text-red-500">*</span>
               </label>
               <input
                 value={nameEn}
                 onChange={(e) => setNameEn(e.target.value)}
-                placeholder="e.g. Drinks"
+                placeholder={t('e.g. Drinks')}
                 maxLength={50}
                 disabled={saving}
                 className={inputClass}
@@ -409,7 +412,7 @@ function CategoryFormModal({
             </div>
             <div>
               <label className={labelClass}>
-                Name (Khmer) <span className="text-red-500">*</span>
+                {t('Name (Khmer)')} <span className="text-red-500">*</span>
               </label>
               <input
                 value={nameKm}
@@ -436,14 +439,14 @@ function CategoryFormModal({
               disabled={saving}
               className="flex-1 rounded-lg border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
-              Cancel
+              {t('Cancel')}
             </button>
             <button
               type="submit"
               disabled={saving}
               className="flex-1 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
             >
-              {saving ? 'Saving…' : category ? 'Save Changes' : 'Add Category'}
+              {saving ? t('Saving…') : category ? t('Save Changes') : t('Add Category')}
             </button>
           </div>
         </form>

@@ -18,6 +18,7 @@ import {
   type FlavorRow,
   type UnitRow,
 } from './sellingRows'
+import { translate, useT } from '../../i18n'
 
 // What to do with the product photo when the form is saved
 export interface ImageChange {
@@ -42,6 +43,7 @@ export default function ProductForm({
   onSubmit,
   onCancel,
 }: ProductFormProps) {
+  const t = useT()
   const [form, setForm] = useState<ProductCreate>({
     sku: product?.sku ?? '',
     name_en: product?.name_en ?? '',
@@ -72,7 +74,7 @@ export default function ProductForm({
         setUnitRows(rows.units)
         setFlavorRows(rows.flavors)
       })
-      .catch((err) => !cancelled && setSetupError(apiError(err, 'Could not load units and flavors.')))
+      .catch((err) => !cancelled && setSetupError(apiError(err, translate('Could not load units and flavors.'))))
       .finally(() => !cancelled && setSetupLoading(false))
     return () => {
       cancelled = true
@@ -102,11 +104,11 @@ export default function ProductForm({
     e.target.value = '' // allow picking the same file again
     if (!file) return
     if (!file.type.startsWith('image/')) {
-      setError('Please choose an image file.')
+      setError(translate('Please choose an image file.'))
       return
     }
     if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
-      setError(`Image must be ${MAX_IMAGE_MB} MB or smaller.`)
+      setError(translate('Image must be {n} MB or smaller.', { n: MAX_IMAGE_MB }))
       return
     }
     setError('')
@@ -147,17 +149,17 @@ export default function ProductForm({
 
     // Validate category and base unit
     if (!form.category_id || !form.base_unit_id) {
-      setError('Please select a category and base unit.')
+      setError(translate('Please select a category and base unit.'))
       return
     }
 
     if (form.cost_usd < 0 || form.min_stock_base < 0) {
-      setError('Cost and minimum stock cannot be negative.')
+      setError(translate('Cost and minimum stock cannot be negative.'))
       return
     }
 
     if (setupLoading || setupError) {
-      setError('Units and flavors are not loaded yet.')
+      setError(translate('Units and flavors are not loaded yet.'))
       return
     }
     const built = buildSetup(form.base_unit_id, unitRows, flavorRows)
@@ -170,7 +172,7 @@ export default function ProductForm({
       setSaving(true)
       await onSubmit(form, { file: imageFile, remove: removeImage }, built.setup)
     } catch (err: any) {
-      setError(apiError(err, 'Unable to save product. Please try again.'))
+      setError(apiError(err, translate('Unable to save product. Please try again.')))
     } finally {
       setSaving(false)
     }
@@ -185,7 +187,7 @@ export default function ProductForm({
       {/* Image */}
       <div>
         <label className="mb-1 block text-sm font-medium text-slate-700">
-          Product Image
+          {t('Product Image')}
         </label>
         <div className="flex items-center gap-4">
           <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
@@ -209,7 +211,7 @@ export default function ProductForm({
               disabled={saving}
               className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
             >
-              {shownImage ? 'Change image' : 'Choose image'}
+              {shownImage ? translate('Change image') : translate('Choose image')}
             </button>
             {shownImage && (
               <button
@@ -218,10 +220,10 @@ export default function ProductForm({
                 disabled={saving}
                 className="flex items-center gap-1 text-sm font-medium text-red-500 hover:text-red-600 disabled:opacity-50"
               >
-                <X size={14} /> Remove
+                <X size={14} /> {t('Remove')}
               </button>
             )}
-            <p className="text-xs text-slate-400">JPG, PNG, WEBP or GIF, up to {MAX_IMAGE_MB} MB</p>
+            <p className="text-xs text-slate-400">{t('JPG, PNG, WEBP or GIF, up to {n} MB', { n: MAX_IMAGE_MB })}</p>
           </div>
         </div>
       </div>
@@ -235,7 +237,7 @@ export default function ProductForm({
           name="sku"
           value={form.sku}
           onChange={handleChange}
-          placeholder="Enter product SKU"
+          placeholder={t('Enter product SKU')}
           required
           disabled={saving}
           className={inputClass}
@@ -245,13 +247,13 @@ export default function ProductForm({
       {/* English Name */}
       <div>
         <label className="mb-1 block text-sm font-medium text-slate-700">
-          Product Name (English)
+          {t('Product Name (English)')}
         </label>
         <input
           name="name_en"
           value={form.name_en}
           onChange={handleChange}
-          placeholder="Enter English product name"
+          placeholder={t('Enter English product name')}
           required
           disabled={saving}
           className={inputClass}
@@ -261,13 +263,13 @@ export default function ProductForm({
       {/* Khmer Name */}
       <div>
         <label className="mb-1 block text-sm font-medium text-slate-700">
-          Product Name (Khmer)
+          {t('Product Name (Khmer)')}
         </label>
         <input
           name="name_km"
           value={form.name_km ?? ''}
           onChange={handleChange}
-          placeholder="Enter Khmer product name"
+          placeholder={t('Enter Khmer product name')}
           disabled={saving}
           className={inputClass}
         />
@@ -276,7 +278,7 @@ export default function ProductForm({
       {/* Category */}
       <div>
         <label className="mb-1 block text-sm font-medium text-slate-700">
-          Category
+          {t('Category')}
         </label>
 
         <select
@@ -287,7 +289,7 @@ export default function ProductForm({
           disabled={saving}
           className={inputClass}
         >
-          <option value={0}>Select category</option>
+          <option value={0}>{t('Select category')}</option>
 
           {categories.map((category) => (
             <option key={category.id} value={category.id}>
@@ -300,7 +302,7 @@ export default function ProductForm({
       {/* Base Unit */}
       <div>
         <label className="mb-1 block text-sm font-medium text-slate-700">
-          Base Unit
+          {t('Base Unit')}
         </label>
         <select
           name="base_unit_id"
@@ -310,7 +312,7 @@ export default function ProductForm({
           disabled={saving}
           className={inputClass}
         >
-          <option value={0}>Select base unit</option>
+          <option value={0}>{t('Select base unit')}</option>
 
           {units.map((unit) => (
             <option key={unit.id} value={unit.id}>
@@ -323,7 +325,7 @@ export default function ProductForm({
       {/* Cost */}
       <div>
         <label className="mb-1 block text-sm font-medium text-slate-700">
-          Cost (USD)
+          {t('Cost (USD)')}
         </label>
         <input
           type="number"
@@ -341,7 +343,7 @@ export default function ProductForm({
       {/* Minimum Stock */}
       <div>
         <label className="mb-1 block text-sm font-medium text-slate-700">
-          Minimum Stock (Base Unit)
+          {t('Minimum Stock (Base Unit)')}
         </label>
         <input
           type="number"
@@ -359,7 +361,7 @@ export default function ProductForm({
       {/* Selling setup */}
       <div className="rounded-xl border border-slate-200 p-4">
         {setupLoading ? (
-          <p className="py-4 text-center text-sm text-slate-400">Loading units and flavors…</p>
+          <p className="py-4 text-center text-sm text-slate-400">{t('Loading units and flavors…')}</p>
         ) : setupError ? (
           <p className="py-4 text-center text-sm text-red-600">{setupError}</p>
         ) : (
@@ -396,7 +398,7 @@ export default function ProductForm({
           disabled={saving}
           className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
         >
-          Cancel
+          {t('Cancel')}
         </button>
 
         <button
@@ -404,7 +406,7 @@ export default function ProductForm({
           disabled={saving}
           className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {saving ? 'Saving...' : product ? 'Update Product' : 'Save Product'}
+          {saving ? t('Saving...') : product ? t('Update Product') : t('Save Product')}
         </button>
       </div>
 

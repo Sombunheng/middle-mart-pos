@@ -10,6 +10,7 @@ const DEFAULTS: ShopSettings = {
   receipt_footer: null,
   big_invoice_min_usd: String(BIG_INVOICE_MIN_USD),
   telegram_url: null,
+  allow_negative_stock: false,
 }
 
 interface ShopSettingsState {

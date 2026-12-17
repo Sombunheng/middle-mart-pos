@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, DateTime, Numeric, String, Text
+from sqlalchemy import Boolean, CheckConstraint, DateTime, Numeric, String, Text, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -36,6 +36,12 @@ class ShopSetting(Base):
     # Sales at or above this amount default to the big A5 invoice
     big_invoice_min_usd: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False, default=Decimal("50.00")
+    )
+
+    # Admin switch: when on, the POS and online shop can sell items whose
+    # stock is 0 or too low, and stock may go below zero.
+    allow_negative_stock: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
     )
 
     updated_at: Mapped[datetime] = mapped_column(

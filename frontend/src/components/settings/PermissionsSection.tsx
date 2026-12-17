@@ -4,6 +4,7 @@ import { Check, ShieldCheck, UserCog, Users as UsersIcon } from 'lucide-react'
 import { apiError } from '../../services/customerService'
 import { userService } from '../../services/userService'
 import type { Permission, Role, StaffUser } from '../../types/user'
+import { translate, useT } from '../../i18n'
 
 const isAdminRole = (name: string | null | undefined) => name?.trim().toLowerCase() === 'admin'
 
@@ -12,6 +13,7 @@ type Tab = 'roles' | 'users'
 // Settings → Staff permissions (admins only).
 // Each role has a set of permissions; a user can follow their role or have their own set.
 export default function PermissionsSection() {
+  const t = useT()
   const [tab, setTab] = useState<Tab>('roles')
   const [catalog, setCatalog] = useState<Permission[]>([])
   const [roles, setRoles] = useState<Role[]>([])
@@ -27,7 +29,7 @@ export default function PermissionsSection() {
       setRoles(r)
       setUsers(u)
     } catch (err) {
-      setError(apiError(err, 'Could not load permissions.'))
+      setError(apiError(err, translate('Could not load permissions.')))
     } finally {
       setLoading(false)
     }
@@ -41,27 +43,27 @@ export default function PermissionsSection() {
     <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div>
-          <h2 className="font-bold text-slate-800">Staff permissions</h2>
-          <p className="text-xs text-slate-400">What each role, or a single user, is allowed to do</p>
+          <h2 className="font-bold text-slate-800">{t('Staff permissions')}</h2>
+          <p className="text-xs text-slate-400">{t('What each role, or a single user, is allowed to do')}</p>
         </div>
         <div className="flex rounded-lg bg-slate-100 p-1 text-sm">
           <TabButton active={tab === 'roles'} onClick={() => setTab('roles')}>
-            <ShieldCheck size={15} /> By role
+            <ShieldCheck size={15} /> {t('By role')}
           </TabButton>
           <TabButton active={tab === 'users'} onClick={() => setTab('users')}>
-            <UsersIcon size={15} /> By user
+            <UsersIcon size={15} /> {t('By user')}
           </TabButton>
         </div>
       </div>
 
       <div className="p-4 sm:p-6">
         {loading ? (
-          <p className="py-8 text-center text-sm text-slate-400">Loading permissions…</p>
+          <p className="py-8 text-center text-sm text-slate-400">{t('Loading permissions…')}</p>
         ) : error ? (
           <div className="py-8 text-center">
             <p className="text-sm text-red-600">{error}</p>
             <button onClick={load} className="mt-3 text-sm font-semibold text-blue-600">
-              Try again
+              {t('Try again')}
             </button>
           </div>
         ) : tab === 'roles' ? (
@@ -87,6 +89,7 @@ function RolePermissions({
   users: StaffUser[]
   onSaved: () => Promise<void>
 }) {
+  const t = useT()
   const [roleId, setRoleId] = useState<number>(
     () => roles.find((r) => r.name === 'cashier')?.id ?? roles.find((r) => !isAdminRole(r.name))?.id ?? roles[0]?.id ?? 0
   )
@@ -114,31 +117,30 @@ function RolePermissions({
               r.id === roleId ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
             }`}
           >
-            {r.name}
+            {t(r.name)}
           </button>
         ))}
       </div>
 
       {locked ? (
         <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
-          Admins always have every permission, so the shop can never be locked out. Staff accounts and permissions can only
-          be changed by an admin.
+          {t('Admins always have every permission, so the shop can never be locked out. Staff accounts and permissions can only be changed by an admin.')}
         </p>
       ) : (
         <>
           <p className="text-xs text-slate-500">
-            {memberCount} active user{memberCount === 1 ? '' : 's'} with this role
+            {t('{n} active user(s) with this role', { n: memberCount })}
             {customUsers.length > 0 &&
-              ` · ${customUsers.map((u) => u.full_name).join(', ')} ${customUsers.length === 1 ? 'has' : 'have'} custom permissions and won’t change`}
+              ` · ${t('{names}: custom permissions, won’t change', { names: customUsers.map((u) => u.full_name).join(', ') })}`}
           </p>
           <PermissionChecklist catalog={catalog} selected={selected} onChange={setSelected} />
           <SaveBar
             dirty={dirty}
-            resetLabel="Reset to default"
+            resetLabel={t('Reset to default')}
             onReset={() => userService.setRolePermissions(roleId, null).then(onSaved)}
             onCancel={() => setSelected(new Set(role?.effective_permissions))}
             onSave={() => userService.setRolePermissions(roleId, [...selected]).then(onSaved)}
-            savedText={`Permissions for "${role?.name}" saved.`}
+            savedText={t('Permissions for "{name}" saved.', { name: role?.name ?? '' })}
           />
         </>
       )}
@@ -159,6 +161,7 @@ function UserPermissions({
   users: StaffUser[]
   onSaved: () => Promise<void>
 }) {
+  const t = useT()
   const activeUsers = useMemo(() => users.filter((u) => u.is_active), [users])
   const [userId, setUserId] = useState<number>(
     () => activeUsers.find((u) => !isAdminRole(u.role_name))?.id ?? activeUsers[0]?.id ?? 0
@@ -182,7 +185,7 @@ function UserPermissions({
   return (
     <div className="space-y-4">
       <label className="block max-w-sm">
-        <span className="mb-1 block text-sm font-medium text-slate-700">User</span>
+        <span className="mb-1 block text-sm font-medium text-slate-700">{t('User')}</span>
         <select
           value={userId}
           onChange={(e) => setUserId(Number(e.target.value))}
@@ -190,7 +193,7 @@ function UserPermissions({
         >
           {activeUsers.map((u) => (
             <option key={u.id} value={u.id}>
-              {u.full_name} (@{u.username}) · {u.role_name}
+              {u.full_name} (@{u.username}) · {t(u.role_name ?? '')}
               {u.custom_permissions ? ' · custom' : ''}
             </option>
           ))}
@@ -198,10 +201,10 @@ function UserPermissions({
       </label>
 
       {!user ? (
-        <p className="text-sm text-slate-500">No active users.</p>
+        <p className="text-sm text-slate-500">{t('No active users.')}</p>
       ) : locked ? (
         <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
-          {user.full_name} is an admin and always has every permission.
+          {t('{name} is an admin and always has every permission.', { name: user.full_name })}
         </p>
       ) : (
         <>
@@ -209,8 +212,8 @@ function UserPermissions({
             <ModeOption
               checked={!custom}
               onSelect={() => setCustom(false)}
-              title={`Same as role (${role?.name ?? '—'})`}
-              text="Changes to the role apply to this user too."
+              title={t('Same as role ({name})', { name: role?.name ? t(role.name) : '—' })}
+              text={t('Changes to the role apply to this user too.')}
             />
             <ModeOption
               checked={custom}
@@ -218,8 +221,8 @@ function UserPermissions({
                 if (!custom) setSelected(new Set(user.custom_permissions ? user.effective_permissions : rolePerms))
                 setCustom(true)
               }}
-              title="Custom for this user"
-              text="Tick exactly what this user may do."
+              title={t('Custom for this user')}
+              text={t('Tick exactly what this user may do.')}
             />
           </div>
 
@@ -241,7 +244,7 @@ function UserPermissions({
               setSelected(new Set(user.effective_permissions))
             }}
             onSave={() => userService.setUserPermissions(user.id, custom ? [...selected] : null).then(onSaved)}
-            savedText={`Permissions for ${user.full_name} saved. They apply the next time ${user.full_name} opens or reloads the app.`}
+            savedText={t('Permissions for {name} saved. They apply the next time {name} opens or reloads the app.', { name: user.full_name })}
           />
         </>
       )}
@@ -264,6 +267,7 @@ function PermissionChecklist({
   disabled?: boolean
   note?: (key: string) => 'extra' | 'removed' | undefined
 }) {
+  const t = useT()
   const groups = useMemo(() => {
     const map = new Map<string, Permission[]>()
     for (const p of catalog) map.set(p.group, [...(map.get(p.group) ?? []), p])
@@ -284,7 +288,7 @@ function PermissionChecklist({
         return (
           <fieldset key={group} className="rounded-lg border border-slate-200 p-3" disabled={disabled}>
             <legend className="flex w-full items-center justify-between px-1 text-xs font-bold tracking-wide text-slate-500 uppercase">
-              {group}
+              {t(group)}
             </legend>
             {!disabled && items.length > 1 && (
               <button
@@ -296,7 +300,7 @@ function PermissionChecklist({
                 }}
                 className="mb-1 text-xs font-semibold text-blue-600 hover:underline"
               >
-                {allOn ? 'Untick all' : 'Tick all'}
+                {allOn ? t('Untick all') : t('Tick all')}
               </button>
             )}
             <div className="space-y-1">
@@ -315,14 +319,14 @@ function PermissionChecklist({
                       onChange={(e) => toggle(p.key, e.target.checked)}
                       className="mt-0.5"
                     />
-                    <span className="flex-1">{p.label}</span>
+                    <span className="flex-1">{t(p.label)}</span>
                     {n && (
                       <span
                         className={`rounded-full px-2 text-[11px] font-medium ${
                           n === 'extra' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
                         }`}
                       >
-                        {n === 'extra' ? 'extra' : 'removed'}
+                        {n === 'extra' ? t('extra') : t('removed')}
                       </span>
                     )}
                   </label>
@@ -351,6 +355,7 @@ function SaveBar({
   resetLabel?: string
   savedText: string
 }) {
+  const t = useT()
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
 
@@ -367,7 +372,7 @@ function SaveBar({
       await action()
       setMessage({ ok: true, text })
     } catch (err) {
-      setMessage({ ok: false, text: apiError(err, 'Could not save the permissions.') })
+      setMessage({ ok: false, text: apiError(err, translate('Could not save the permissions.')) })
     } finally {
       setSaving(false)
     }
@@ -381,7 +386,7 @@ function SaveBar({
             {message.ok && <Check size={16} />} {message.text}
           </span>
         ) : dirty ? (
-          <span className="text-amber-700">Unsaved changes</span>
+          <span className="text-amber-700">{t('Unsaved changes')}</span>
         ) : null}
       </div>
       <div className="flex gap-2">
@@ -389,7 +394,7 @@ function SaveBar({
           <button
             type="button"
             disabled={saving}
-            onClick={() => run(onReset, 'Permissions reset to the default.')}
+            onClick={() => run(onReset, translate('Permissions reset to the default.'))}
             className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50 disabled:opacity-50"
           >
             {resetLabel}
@@ -401,7 +406,7 @@ function SaveBar({
           onClick={onCancel}
           className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
         >
-          Cancel
+          {t('Cancel')}
         </button>
         <button
           type="button"
@@ -409,7 +414,7 @@ function SaveBar({
           onClick={() => run(onSave, savedText)}
           className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          <UserCog size={16} /> {saving ? 'Saving…' : 'Save permissions'}
+          <UserCog size={16} /> {saving ? t('Saving…') : t('Save permissions')}
         </button>
       </div>
     </div>

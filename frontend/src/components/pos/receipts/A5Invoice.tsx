@@ -18,7 +18,7 @@ export default function A5Invoice({ sale, lines, cashierName, customer }: Receip
   const date = new Date(sale.created_at)
 
   return (
-    <div className="w-[148mm] bg-white p-[8mm] font-sans print:w-auto print:p-0 text-[10px] leading-snug text-black">
+    <div className="w-[148mm] bg-white p-[8mm] font-sans print:w-auto print:p-0 text-[10px] leading-snug text-black [overflow-wrap:anywhere]">
       {/* Header */}
       <div className="flex items-start justify-between border-b-2 border-black pb-2">
         <div>

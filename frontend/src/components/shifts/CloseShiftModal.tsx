@@ -5,11 +5,12 @@ import { shiftService } from '../../services/shiftService'
 import { apiError } from '../../services/customerService'
 import type { ShiftSummary } from '../../types/shift'
 import { formatKhr, formatUsd } from '../../utils/money'
+import { dateLocale, translate, useT } from '../../i18n'
 
 const METHOD_LABEL: Record<string, string> = { cash: 'Cash', aba: 'ABA', wing: 'Wing', card: 'Card' }
 
 function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString('en-GB', {
+  return new Date(iso).toLocaleString(dateLocale(), {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -29,6 +30,7 @@ export default function CloseShiftModal({
   onClosed: (summary: ShiftSummary) => void
   onClose: () => void
 }) {
+  const t = useT()
   const [summary, setSummary] = useState<ShiftSummary | null>(null)
   const [usd, setUsd] = useState('')
   const [khr, setKhr] = useState('')
@@ -40,7 +42,7 @@ export default function CloseShiftModal({
     shiftService
       .summary(shiftId)
       .then((s) => active && setSummary(s))
-      .catch((err) => active && setError(apiError(err, 'Could not load the shift.')))
+      .catch((err) => active && setError(apiError(err, translate('Could not load the shift.'))))
     return () => {
       active = false
     }
@@ -62,13 +64,13 @@ export default function CloseShiftModal({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
-    if (!usdOk || !khrOk) return setError('Count both currencies (enter 0 if there is none).')
+    if (!usdOk || !khrOk) return setError(t('Count both currencies (enter 0 if there is none).'))
     setSaving(true)
     try {
       await shiftService.close(shiftId, Math.round(countedUsd * 100) / 100, Math.round(countedKhr))
       onClosed(await shiftService.summary(shiftId))
     } catch (err) {
-      setError(apiError(err, 'Could not close the shift.'))
+      setError(apiError(err, t('Could not close the shift.')))
       setSaving(false)
     }
   }
@@ -81,10 +83,10 @@ export default function CloseShiftModal({
       >
         <div className="flex items-start justify-between border-b border-slate-100 p-5">
           <div>
-            <h2 className="text-xl font-semibold text-slate-800">Close Shift</h2>
+            <h2 className="text-xl font-semibold text-slate-800">{t('Close Shift')}</h2>
             {summary && (
               <p className="mt-0.5 text-sm text-slate-500">
-                {summary.cashier_name} · opened {formatDateTime(summary.opened_at)}
+                {summary.cashier_name} · {t('opened {time}', { time: formatDateTime(summary.opened_at) })}
               </p>
             )}
           </div>
@@ -92,7 +94,7 @@ export default function CloseShiftModal({
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             <X size={20} />
           </button>
@@ -102,28 +104,28 @@ export default function CloseShiftModal({
           {warning && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{warning}</p>}
 
           {!summary ? (
-            !error && <p className="py-8 text-center text-sm text-slate-400">Loading…</p>
+            !error && <p className="py-8 text-center text-sm text-slate-400">{t('Loading…')}</p>
           ) : (
             <>
               {/* What happened in the shift */}
               <div className="grid grid-cols-3 gap-2 text-center text-sm">
-                <Mini label="Sales" value={String(summary.sales_count)} />
-                <Mini label="Sales total" value={formatUsd(summary.sales_total_usd)} />
-                <Mini label="On credit" value={formatUsd(summary.credit_usd)} />
+                <Mini label={t('Sales')} value={String(summary.sales_count)} />
+                <Mini label={t('Sales total')} value={formatUsd(summary.sales_total_usd)} />
+                <Mini label={t('On credit')} value={formatUsd(summary.credit_usd)} />
               </div>
               {Object.keys(summary.by_method_usd).length > 0 && (
                 <p className="text-xs text-slate-500">
-                  Money taken:{' '}
+                  {t('Money taken:')}{' '}
                   {Object.entries(summary.by_method_usd)
-                    .map(([m, v]) => `${METHOD_LABEL[m] ?? m} ${formatUsd(v)}`)
+                    .map(([m, v]) => `${t(METHOD_LABEL[m] ?? m)} ${formatUsd(v)}`)
                     .join(' · ')}
-                  {Number(summary.repayments_usd) > 0 && ` (incl. ${formatUsd(summary.repayments_usd)} debt repaid)`}
+                  {Number(summary.repayments_usd) > 0 && ' ' + t('(incl. {amount} debt repaid)', { amount: formatUsd(summary.repayments_usd) })}
                 </p>
               )}
 
               {/* Count the drawer */}
               <CountBlock
-                label="US Dollars in the drawer"
+                label={t('US Dollars in the drawer')}
                 cash={summary.cash.USD}
                 format={formatUsd}
                 value={usd}
@@ -133,7 +135,7 @@ export default function CloseShiftModal({
                 autoFocus
               />
               <CountBlock
-                label="Riel in the drawer"
+                label={t('Riel in the drawer')}
                 cash={summary.cash.KHR}
                 format={formatKhr}
                 value={khr}
@@ -142,7 +144,7 @@ export default function CloseShiftModal({
                 disabled={saving}
               />
               <p className="text-xs text-slate-400">
-                ABA / Wing / card money isn't in the drawer, so it isn't counted here.
+                {t("ABA / Wing / card money isn't in the drawer, so it isn't counted here.")}
               </p>
             </>
           )}
@@ -157,14 +159,14 @@ export default function CloseShiftModal({
             disabled={saving}
             className="flex-1 rounded-lg border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
-            Cancel
+            {t('Cancel')}
           </button>
           <button
             type="submit"
             disabled={saving || !summary}
             className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
           >
-            <Lock size={16} /> {saving ? 'Closing…' : 'Close shift'}
+            <Lock size={16} /> {saving ? t('Closing…') : t('Close shift')}
           </button>
         </div>
       </form>
@@ -200,6 +202,7 @@ function CountBlock({
   disabled: boolean
   autoFocus?: boolean
 }) {
+  const t = useT()
   const expected = Number(cash.expected)
   const counted = Number(value)
   const has = value.trim() !== '' && Number.isFinite(counted)
@@ -210,11 +213,11 @@ function CountBlock({
       <div className="flex items-baseline justify-between gap-2">
         <label className="text-sm font-medium text-slate-700">{label}</label>
         <span className="text-xs text-slate-500">
-          Expected <b className="text-slate-800">{format(expected)}</b>
+          {t('Expected')} <b className="text-slate-800">{format(expected)}</b>
         </span>
       </div>
       <p className="mb-2 text-[11px] text-slate-400">
-        opening {format(cash.opening)} + cash taken {format(cash.cash_in)} − change {format(cash.change_out)}
+        {t('opening {a} + cash taken {b} − change {c}', { a: format(cash.opening), b: format(cash.cash_in), c: format(cash.change_out) })}
       </p>
       <div className="flex items-center gap-3">
         <input
@@ -223,7 +226,7 @@ function CountBlock({
           type="number"
           min={0}
           step={step}
-          placeholder="Counted"
+          placeholder={t('Counted')}
           disabled={disabled}
           autoFocus={autoFocus}
           className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-lg font-semibold outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100"
@@ -233,9 +236,9 @@ function CountBlock({
           onClick={() => onChange(String(expected))}
           disabled={disabled}
           className="shrink-0 rounded-lg border border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-          title="Fill in the expected amount"
+          title={t('Fill in the expected amount')}
         >
-          = Expected
+          = {t('Expected')}
         </button>
       </div>
       {diff != null && (
@@ -244,7 +247,7 @@ function CountBlock({
             diff === 0 ? 'text-emerald-600' : diff > 0 ? 'text-blue-600' : 'text-red-600'
           }`}
         >
-          {diff === 0 ? '✓ Matches' : diff > 0 ? `Over by ${format(diff)}` : `Short by ${format(-diff)}`}
+          {diff === 0 ? t('✓ Matches') : diff > 0 ? t('Over by {amount}', { amount: format(diff) }) : t('Short by {amount}', { amount: format(-diff) })}
         </p>
       )}
     </div>

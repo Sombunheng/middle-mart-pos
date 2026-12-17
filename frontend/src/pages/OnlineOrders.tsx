@@ -7,6 +7,7 @@ import { apiError } from '../services/customerService'
 import { onlineOrderService, type OnlineOrderPage } from '../services/onlineOrderService'
 import { ORDER_STATUS_BADGE, type OrderStatus, type StaffOnlineOrder } from '../types/shop'
 import { formatUsd } from '../utils/money'
+import { dateLocale, translate, useT } from '../i18n'
 
 type Filter = 'open' | OrderStatus | 'all'
 
@@ -29,10 +30,11 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
 }
 
 function when(iso: string): string {
-  return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 export default function OnlineOrders() {
+  const t = useT()
   const [filter, setFilter] = useState<Filter>('open')
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
@@ -59,7 +61,7 @@ export default function OnlineOrders() {
       setData(list)
       setCounts(c)
     } catch (err) {
-      setError(apiError(err, 'Could not load online orders.'))
+      setError(apiError(err, translate('Could not load online orders.')))
     } finally {
       setLoading(false)
     }
@@ -91,9 +93,9 @@ export default function OnlineOrders() {
     <div className="space-y-5">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Online Orders</h1>
+          <h1 className="text-2xl font-bold text-slate-900">{t('Online Orders')}</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Orders from the online shop. Call the customer, then open the order in the POS to take payment.
+            {t('Orders from the online shop. Call the customer, then open the order in the POS to take payment.')}
           </p>
         </div>
         <div className="flex gap-2">
@@ -103,11 +105,11 @@ export default function OnlineOrders() {
             rel="noreferrer"
             className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-600 hover:bg-slate-50"
           >
-            <ExternalLink size={16} /> Open shop
+            <ExternalLink size={16} /> {t('Open shop')}
           </a>
           <button
             onClick={load}
-            aria-label="Refresh"
+            aria-label={t('Refresh')}
             className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-slate-600 hover:bg-slate-50"
           >
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
@@ -131,7 +133,7 @@ export default function OnlineOrders() {
                   filter === f.id ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
-                {f.label}
+                {t(f.label)}
                 {n != null && n > 0 && (
                   <span
                     className={`rounded-full px-1.5 text-xs ${
@@ -163,7 +165,7 @@ export default function OnlineOrders() {
                 setPage(1)
               }
             }}
-            placeholder="Order no., name or phone"
+            placeholder={t('Order no., name or phone')}
             className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500"
           />
         </form>
@@ -176,18 +178,18 @@ export default function OnlineOrders() {
           <div className="h-60 animate-pulse" />
         ) : data.items.length === 0 ? (
           <p className="py-16 text-center text-sm text-slate-400">
-            {filter === 'open' ? 'No orders to handle right now. 👍' : 'No orders found.'}
+            {filter === 'open' ? translate('No orders to handle right now. 👍') : translate('No orders found.')}
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="bg-slate-50 text-xs text-slate-500">
-                  <th className="px-4 py-3">Order</th>
-                  <th className="px-4 py-3">Customer</th>
-                  <th className="hidden px-4 py-3 md:table-cell">Delivery</th>
-                  <th className="px-4 py-3 text-right">Total</th>
-                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">{t('Order')}</th>
+                  <th className="px-4 py-3">{t('Customer')}</th>
+                  <th className="hidden px-4 py-3 md:table-cell">{t('Delivery')}</th>
+                  <th className="px-4 py-3 text-right">{t('Total')}</th>
+                  <th className="px-4 py-3">{t('Status')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -210,18 +212,18 @@ export default function OnlineOrders() {
                     <td className="hidden px-4 py-3 text-slate-600 md:table-cell">
                       <span className="flex items-center gap-1.5">
                         {o.fulfillment === 'delivery' ? <Bike size={15} /> : <Store size={15} />}
-                        {o.fulfillment === 'delivery' ? 'Delivery' : 'Pickup'}
+                        {o.fulfillment === 'delivery' ? translate('Delivery') : translate('Pickup')}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right font-semibold text-slate-800">
                       {formatUsd(o.final_total_usd ?? o.subtotal_usd)}
                       <p className="text-xs font-normal text-slate-400">
-                        {o.items.length} item{o.items.length === 1 ? '' : 's'}
+                        {o.items.length === 1 ? t('1 item') : t('{n} items', { n: o.items.length })}
                       </p>
                     </td>
                     <td className="px-4 py-3">
                       <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${ORDER_STATUS_BADGE[o.status]}`}>
-                        {STATUS_LABEL[o.status]}
+                        {t(STATUS_LABEL[o.status])}
                       </span>
                     </td>
                   </tr>
@@ -251,6 +253,7 @@ function OrderDrawer({
   onClose: () => void
   onChanged: (order: StaffOnlineOrder) => void
 }) {
+  const t = useT()
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -265,7 +268,7 @@ function OrderDrawer({
       onChanged(await onlineOrderService.setStatus(order.id, status, why))
       setCancelling(false)
     } catch (err) {
-      setError(apiError(err, 'Could not update the order.'))
+      setError(apiError(err, translate('Could not update the order.')))
     } finally {
       setBusy(false)
     }
@@ -277,13 +280,13 @@ function OrderDrawer({
       <aside
         role="dialog"
         aria-modal="true"
-        aria-label={`Order ${order.order_no}`}
+        aria-label={t('Order {no}', { no: order.order_no })}
         className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col bg-white shadow-xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-5">
           <div>
             <h2 className="text-lg font-bold text-slate-900">{order.order_no}</h2>
-            <p className="text-xs text-slate-500">Ordered {when(order.created_at)}</p>
+            <p className="text-xs text-slate-500">{t('Ordered {time}', { time: when(order.created_at) })}</p>
             <span className={`mt-2 inline-block rounded-full px-2.5 py-1 text-xs font-medium ${ORDER_STATUS_BADGE[order.status]}`}>
               {STATUS_LABEL[order.status]}
             </span>
@@ -295,7 +298,7 @@ function OrderDrawer({
 
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 text-sm">
           <section className="space-y-1.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">Customer</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">{t('Customer')}</h3>
             <p className="font-semibold text-slate-800">
               {order.contact_name}
               {order.customer_name && order.customer_name !== order.contact_name && (
@@ -306,13 +309,13 @@ function OrderDrawer({
               <Phone size={15} /> {order.phone}
             </a>
             <Link to={`/customer-ledger?customer=${order.customer_id}`} className="block text-xs text-slate-500 hover:text-blue-600">
-              Customer ledger →
+              {t('Customer ledger →')}
             </Link>
           </section>
 
           <section className="space-y-1.5">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-              {order.fulfillment === 'delivery' ? 'Deliver to' : 'Pickup'}
+              {order.fulfillment === 'delivery' ? translate('Deliver to') : translate('Pickup')}
             </h3>
             {order.fulfillment === 'delivery' ? (
               <>
@@ -327,20 +330,20 @@ function OrderDrawer({
                     rel="noreferrer"
                     className="flex items-center gap-1.5 font-medium text-blue-600"
                   >
-                    <MapPin size={15} /> Open map
+                    <MapPin size={15} /> {t('Open map')}
                   </a>
                 )}
               </>
             ) : (
               <p className="flex items-center gap-1.5 text-slate-700">
-                <Store size={16} /> Customer picks up at the shop
+                <Store size={16} /> {t('Customer picks up at the shop')}
               </p>
             )}
             {order.note && <p className="rounded-lg bg-amber-50 p-2.5 text-amber-900">Note: {order.note}</p>}
           </section>
 
           <section>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Items</h3>
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">{t('Items')}</h3>
             <ul className="divide-y divide-slate-100 rounded-lg border border-slate-100">
               {order.items.map((i) => (
                 <li key={i.id} className="flex justify-between gap-3 p-2.5">
@@ -357,19 +360,19 @@ function OrderDrawer({
               ))}
             </ul>
             <div className="mt-2 flex justify-between px-1 font-semibold text-slate-900">
-              <span>Total when ordered</span>
+              <span>{t('Total when ordered')}</span>
               <span>{formatUsd(order.subtotal_usd)}</span>
             </div>
             {order.invoice_no && (
               <p className="mt-1 px-1 text-slate-600">
-                Sale <b>{order.invoice_no}</b>
+                {t('Sale')} <b>{order.invoice_no}</b>
                 {order.final_total_usd && ` · paid ${formatUsd(order.final_total_usd)}`}
               </p>
             )}
           </section>
 
           {order.status === 'cancelled' && order.cancel_reason && (
-            <p className="rounded-lg bg-slate-50 p-3 text-slate-600">Cancelled: {order.cancel_reason}</p>
+            <p className="rounded-lg bg-slate-50 p-3 text-slate-600">{t('Cancelled: {reason}', { reason: order.cancel_reason ?? '' })}</p>
           )}
         </div>
 
@@ -379,13 +382,13 @@ function OrderDrawer({
             {cancelling ? (
               <div className="space-y-2">
                 <label className="block text-sm font-medium text-slate-700">
-                  Why cancel? <span className="font-normal text-slate-400">(the customer sees this)</span>
+                  {t('Why cancel?')} <span className="font-normal text-slate-400">{t('(the customer sees this)')}</span>
                   <input
                     autoFocus
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                     maxLength={500}
-                    placeholder="e.g. Customer asked to cancel"
+                    placeholder={t('e.g. Customer asked to cancel')}
                     className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500"
                   />
                 </label>
@@ -394,14 +397,14 @@ function OrderDrawer({
                     onClick={() => setCancelling(false)}
                     className="flex-1 rounded-lg border border-slate-200 py-2.5 text-sm text-slate-600"
                   >
-                    Back
+                    {t('Back')}
                   </button>
                   <button
                     disabled={busy || !reason.trim()}
                     onClick={() => setStatus('cancelled', reason.trim())}
                     className="flex-1 rounded-lg bg-red-600 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
                   >
-                    Cancel order
+                    {t('Cancel order')}
                   </button>
                 </div>
               </div>
@@ -414,7 +417,7 @@ function OrderDrawer({
                       onClick={() => setStatus('confirmed')}
                       className="flex-1 rounded-lg border border-blue-600 py-2.5 text-sm font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50"
                     >
-                      Confirmed by phone
+                      {t('Confirmed by phone')}
                     </button>
                   )}
                   {order.status === 'confirmed' && (
@@ -423,7 +426,7 @@ function OrderDrawer({
                       onClick={() => setStatus('ready')}
                       className="flex-1 rounded-lg border border-violet-600 py-2.5 text-sm font-semibold text-violet-700 hover:bg-violet-50 disabled:opacity-50"
                     >
-                      {order.fulfillment === 'delivery' ? 'Packed / out for delivery' : 'Ready for pickup'}
+                      {order.fulfillment === 'delivery' ? translate('Packed / out for delivery') : translate('Ready for pickup')}
                     </button>
                   )}
                   <button
@@ -431,17 +434,17 @@ function OrderDrawer({
                     onClick={() => setCancelling(true)}
                     className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
                   >
-                    Cancel…
+                    {t('Cancel…')}
                   </button>
                 </div>
                 <button
                   onClick={() => navigate(`/pos?order=${order.id}`)}
                   className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 py-3 text-sm font-semibold text-white hover:bg-blue-700"
                 >
-                  <ShoppingCart size={17} /> Open in POS to take payment
+                  <ShoppingCart size={17} /> {t('Open in POS to take payment')}
                 </button>
                 <p className="text-center text-xs text-slate-400">
-                  Taking payment completes the order. Prices and stock are checked again in the POS.
+                  {t('Taking payment completes the order. Prices and stock are checked again in the POS.')}
                 </p>
               </>
             )}

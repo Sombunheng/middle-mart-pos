@@ -8,7 +8,8 @@ locked out.
 
 Staff accounts, roles and permissions themselves are managed by admins only.
 
-Checking in and out (attendance) needs no permission: every active staff
+Checking in and out (attendance) and the "My Work" page (sending requests,
+seeing one's own salary and payslips) need no permission: every active staff
 member can do it.
 """
 
@@ -48,6 +49,7 @@ PERMISSIONS: list[tuple[str, str, str]] = [
     ("shifts.manage_all", "See and close other cashiers' shifts", "Shifts"),
     ("attendance.view", "See everyone's attendance", "Attendance"),
     ("attendance.display", "Show the attendance QR code on a shop screen", "Attendance"),
+    ("staff.manage", "Answer staff requests, set salaries, loans and payslips", "Staff & payroll"),
     ("reports.view", "See reports", "Reports"),
     ("settings.exchange_rate", "Set the exchange rate", "Settings"),
     ("settings.shop", "Change shop details and receipts", "Settings"),

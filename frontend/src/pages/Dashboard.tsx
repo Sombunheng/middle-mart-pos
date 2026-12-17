@@ -17,6 +17,7 @@ import { dashboardService } from '../services/dashboardService'
 import { apiError } from '../services/customerService'
 import type { Dashboard as DashboardData, DashboardDays, Totals } from '../types/dashboard'
 import { formatUsd } from '../utils/money'
+import { dateLocale, translate, useLang, useT } from '../i18n'
 
 // Chart colors: one series hue (reference palette slot 1) + recessive chrome
 const SERIES = '#257de0'
@@ -32,16 +33,16 @@ const PERIODS: { days: DashboardDays; label: string }[] = [
 const METHOD_LABEL: Record<string, string> = { cash: 'Cash', aba: 'ABA', wing: 'Wing', card: 'Card' }
 
 function shortDate(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })
 }
 
 function timeAgo(iso: string): string {
   const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
-  if (minutes < 1) return 'just now'
-  if (minutes < 60) return `${minutes} min ago`
+  if (minutes < 1) return translate('just now')
+  if (minutes < 60) return translate('{n} min ago', { n: minutes })
   const hours = Math.round(minutes / 60)
-  if (hours < 24) return `${hours} h ago`
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  if (hours < 24) return translate('{n} h ago', { n: hours })
+  return new Date(iso).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })
 }
 
 // % change vs the previous value; null when there is nothing to compare with
@@ -51,6 +52,8 @@ function change(now: number, before: number): number | null {
 }
 
 export default function Dashboard() {
+  const t = useT()
+  const lang = useLang((s) => s.lang)
   const [days, setDays] = useState<DashboardDays>(7)
   const [data, setData] = useState<DashboardData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -62,7 +65,7 @@ export default function Dashboard() {
     try {
       setData(await dashboardService.get(days))
     } catch (err) {
-      setError(apiError(err, 'Failed to load the dashboard.'))
+      setError(apiError(err, translate('Failed to load the dashboard.')))
     } finally {
       setLoading(false)
     }
@@ -72,16 +75,15 @@ export default function Dashboard() {
     load()
   }, [load])
 
-  const [todayLabel] = useState(() =>
-    new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-  )
+  const [today] = useState(() => new Date())
+  const todayLabel = today.toLocaleDateString(dateLocale(lang), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
   return (
     <div className="space-y-6">
       {/* Heading */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
+          <h1 className="text-2xl font-bold text-slate-900">{t('Dashboard')}</h1>
           <p className="mt-1 text-sm text-slate-500">{todayLabel}</p>
         </div>
         <div className="flex items-center gap-2">
@@ -89,13 +91,13 @@ export default function Dashboard() {
             to="/pos"
             className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
           >
-            <ShoppingCart size={17} /> Open POS
+            <ShoppingCart size={17} /> {t('Open POS')}
           </Link>
           <button
             onClick={load}
             disabled={loading}
             className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50"
-            aria-label="Refresh"
+            aria-label={t('Refresh')}
           >
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
           </button>
@@ -106,15 +108,15 @@ export default function Dashboard() {
         <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center">
           <p className="text-sm text-red-700">{error}</p>
           <button onClick={load} className="mt-3 text-sm font-semibold text-blue-600">
-            Try again
+            {t('Try again')}
           </button>
         </div>
       ) : (
         <div className={`space-y-6 ${loading && data ? 'opacity-60 transition-opacity' : ''}`}>
           {/* ---------- Today ---------- */}
           <section>
-            <h2 className="mb-3 text-sm font-semibold text-slate-500">Today vs yesterday</h2>
-            <TotalsRow totals={data?.today} previousLabel="yesterday" />
+            <h2 className="mb-3 text-sm font-semibold text-slate-500">{t('Today vs yesterday')}</h2>
+            <TotalsRow totals={data?.today} previousLabel={t('yesterday')} />
           </section>
 
           {/* Things to act on */}
@@ -123,8 +125,8 @@ export default function Dashboard() {
           {/* ---------- Period ---------- */}
           <section className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold text-slate-500">Last {days} days vs the {days} days before</h2>
-              <div className="flex gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="Period">
+              <h2 className="text-sm font-semibold text-slate-500">{t('Last {n} days vs the {n} days before', { n: days })}</h2>
+              <div className="flex gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label={t('Period')}>
                 {PERIODS.map((p) => (
                   <button
                     key={p.days}
@@ -134,33 +136,33 @@ export default function Dashboard() {
                       days === p.days ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
                     }`}
                   >
-                    {p.label}
+                    {t(p.label)}
                   </button>
                 ))}
               </div>
             </div>
 
-            <TotalsRow totals={data?.period} previousLabel={`previous ${days} days`} />
+            <TotalsRow totals={data?.period} previousLabel={t('previous {n} days', { n: days })} />
 
             <SalesTrend data={data} />
 
             <div className="grid gap-4 lg:grid-cols-3">
               <RankCard
-                title="Top products"
-                subtitle="By sales"
-                empty="No sales in this period."
+                title={t('Top products')}
+                subtitle={t('By sales')}
+                empty={t('No sales in this period.')}
                 rows={(data?.top_products ?? []).map((p) => ({
                   key: p.product_id,
                   label: p.name_en,
-                  sub: `${p.qty_base.toLocaleString()} sold`,
+                  sub: t('{n} sold', { n: p.qty_base.toLocaleString() }),
                   value: Number(p.revenue_usd),
                   to: `/products/${p.product_id}`,
                 }))}
               />
               <RankCard
-                title="Top categories"
-                subtitle="By sales"
-                empty="No sales in this period."
+                title={t('Top categories')}
+                subtitle={t('By sales')}
+                empty={t('No sales in this period.')}
                 rows={(data?.top_categories ?? []).map((c) => ({
                   key: c.category_id,
                   label: c.name_en,
@@ -169,13 +171,13 @@ export default function Dashboard() {
                 }))}
               />
               <RankCard
-                title="Money received"
-                subtitle="By payment method, incl. debt repayments"
-                empty="No payments in this period."
+                title={t('Money received')}
+                subtitle={t('By payment method, incl. debt repayments')}
+                empty={t('No payments in this period.')}
                 rows={(data?.payment_methods ?? []).map((m) => ({
                   key: m.method,
-                  label: METHOD_LABEL[m.method] ?? m.method,
-                  sub: `${m.count} payment${m.count === 1 ? '' : 's'}`,
+                  label: t(METHOD_LABEL[m.method] ?? m.method),
+                  sub: m.count === 1 ? t('1 payment') : t('{n} payments', { n: m.count }),
                   value: Number(m.amount_usd),
                 }))}
                 showShare
@@ -197,6 +199,7 @@ export default function Dashboard() {
 // ---------------- KPI tiles ----------------
 
 function TotalsRow({ totals, previousLabel }: { totals: (Totals & { previous: Totals }) | undefined; previousLabel: string }) {
+  const tr = useT()
   const tiles: { label: string; value: (t: Totals) => number; money: boolean; note?: string }[] = [
     { label: 'Sales', value: (t) => Number(t.revenue_usd), money: true },
     { label: 'Invoices', value: (t) => t.invoices, money: false },
@@ -210,14 +213,14 @@ function TotalsRow({ totals, previousLabel }: { totals: (Totals & { previous: To
         const before = totals ? tile.value(totals.previous) : undefined
         const pct = now != null && before != null ? change(now, before) : null
         return (
-          <div key={tile.label} className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5" title={tile.note}>
-            <p className="text-xs text-slate-500 sm:text-sm">{tile.label}</p>
+          <div key={tile.label} className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5" title={tile.note && tr(tile.note)}>
+            <p className="text-xs text-slate-500 sm:text-sm">{tr(tile.label)}</p>
             <p className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">
               {now == null ? '–' : tile.money ? formatUsd(now) : now.toLocaleString()}
             </p>
             <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
               {pct == null ? (
-                <span>{totals ? `Nothing to compare — no data for ${previousLabel}` : ' '}</span>
+                <span>{totals ? tr('Nothing to compare — no data for {period}', { period: previousLabel }) : ' '}</span>
               ) : (
                 <>
                   <span
@@ -227,7 +230,7 @@ function TotalsRow({ totals, previousLabel }: { totals: (Totals & { previous: To
                     {pct >= 0 ? '+' : ''}
                     {pct.toFixed(0)}%
                   </span>
-                  <span>vs {previousLabel}</span>
+                  <span>{tr('vs {period}', { period: previousLabel })}</span>
                 </>
               )}
             </p>
@@ -241,6 +244,7 @@ function TotalsRow({ totals, previousLabel }: { totals: (Totals & { previous: To
 // ---------------- Alerts ----------------
 
 function Alerts({ data }: { data: DashboardData }) {
+  const t = useT()
   const items: { key: string; icon: ReactNode; text: ReactNode; to: string; tone: 'warn' | 'bad' | 'info' }[] = []
   if (data.stock.out_count) {
     items.push({
@@ -248,7 +252,7 @@ function Alerts({ data }: { data: DashboardData }) {
       icon: <AlertTriangle size={16} />,
       text: (
         <>
-          <b>{data.stock.out_count}</b> flavor{data.stock.out_count > 1 ? 's' : ''} out of stock
+          <b>{data.stock.out_count}</b> {t('flavor(s) out of stock')}
         </>
       ),
       to: '/inventory',
@@ -261,7 +265,7 @@ function Alerts({ data }: { data: DashboardData }) {
       icon: <AlertTriangle size={16} />,
       text: (
         <>
-          <b>{data.stock.low_count}</b> flavor{data.stock.low_count > 1 ? 's' : ''} low on stock
+          <b>{data.stock.low_count}</b> {t('flavor(s) low on stock')}
         </>
       ),
       to: '/inventory',
@@ -274,8 +278,7 @@ function Alerts({ data }: { data: DashboardData }) {
       icon: <BookOpen size={16} />,
       text: (
         <>
-          <b>{formatUsd(data.debt.total_usd)}</b> owed by {data.debt.customers} customer
-          {data.debt.customers > 1 ? 's' : ''}
+          <b>{formatUsd(data.debt.total_usd)}</b> {t('owed by {n} customer(s)', { n: data.debt.customers })}
         </>
       ),
       to: '/customer-ledger',
@@ -288,7 +291,7 @@ function Alerts({ data }: { data: DashboardData }) {
       icon: <Clock size={16} />,
       text: (
         <>
-          <b>{data.open_shifts}</b> shift{data.open_shifts > 1 ? 's' : ''} still open
+          <b>{data.open_shifts}</b> {t('shift(s) still open')}
         </>
       ),
       to: '/pos',
@@ -321,6 +324,7 @@ function Alerts({ data }: { data: DashboardData }) {
 // ---------------- Sales trend ----------------
 
 function SalesTrend({ data }: { data: DashboardData | null }) {
+  const t = useT()
   const [view, setView] = useState<'chart' | 'table'>('chart')
   const points = (data?.sales_by_day ?? []).map((d) => ({
     date: d.date,
@@ -335,16 +339,16 @@ function SalesTrend({ data }: { data: DashboardData | null }) {
     <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h3 className="font-bold text-slate-800">Sales per day</h3>
-          <p className="text-xs text-slate-400">Completed sales, USD · hover a day for details</p>
+          <h3 className="font-bold text-slate-800">{t('Sales per day')}</h3>
+          <p className="text-xs text-slate-400">{t('Completed sales, USD · hover a day for details')}</p>
         </div>
-        <div className="flex gap-1 rounded-lg bg-slate-100 p-1" role="group" aria-label="View">
+        <div className="flex gap-1 rounded-lg bg-slate-100 p-1" role="group" aria-label={t('View')}>
           <button
             onClick={() => setView('chart')}
             aria-pressed={view === 'chart'}
             className={`rounded-md p-1.5 ${view === 'chart' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500'}`}
-            title="Chart"
-            aria-label="Chart view"
+            title={t('Chart')}
+            aria-label={t('Chart view')}
           >
             <BarChart3 size={16} />
           </button>
@@ -352,8 +356,8 @@ function SalesTrend({ data }: { data: DashboardData | null }) {
             onClick={() => setView('table')}
             aria-pressed={view === 'table'}
             className={`rounded-md p-1.5 ${view === 'table' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500'}`}
-            title="Table"
-            aria-label="Table view"
+            title={t('Table')}
+            aria-label={t('Table view')}
           >
             <Table2 size={16} />
           </button>
@@ -383,7 +387,7 @@ function SalesTrend({ data }: { data: DashboardData | null }) {
                 width={56}
               />
               <Tooltip cursor={{ fill: '#f1f5f9' }} content={<TrendTooltip />} />
-              <Bar dataKey="revenue" name="Sales" fill={SERIES} radius={[4, 4, 0, 0]} maxBarSize={40} />
+              <Bar dataKey="revenue" name={t('Sales')} fill={SERIES} radius={[4, 4, 0, 0]} maxBarSize={40} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -392,10 +396,10 @@ function SalesTrend({ data }: { data: DashboardData | null }) {
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-white">
               <tr className="border-b border-slate-100 text-xs text-slate-500">
-                <th className="py-2 text-left">Date</th>
-                <th className="py-2 text-right">Invoices</th>
-                <th className="py-2 text-right">Sales</th>
-                <th className="py-2 text-right">Profit (est.)</th>
+                <th className="py-2 text-left">{t('Date')}</th>
+                <th className="py-2 text-right">{t('Invoices')}</th>
+                <th className="py-2 text-right">{t('Sales')}</th>
+                <th className="py-2 text-right">{t('Profit (est.)')}</th>
               </tr>
             </thead>
             <tbody>
@@ -425,18 +429,19 @@ interface TrendTooltipProps {
 function TrendTooltip({ active, payload }: TrendTooltipProps) {
   if (!active || !payload?.length) return null
   const p = payload[0].payload
+  const t = translate
   return (
     <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-lg">
       <p className="mb-1 font-semibold text-slate-800">{p.label}</p>
       <p className="flex items-center gap-2 text-slate-600">
         <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: SERIES }} />
-        Sales <b className="ml-auto pl-3 text-slate-900">{formatUsd(p.revenue)}</b>
+        {t('Sales')} <b className="ml-auto pl-3 text-slate-900">{formatUsd(p.revenue)}</b>
       </p>
       <p className="mt-0.5 flex text-slate-500">
-        Invoices <span className="ml-auto pl-3 text-slate-700">{p.invoices}</span>
+        {t('Invoices')} <span className="ml-auto pl-3 text-slate-700">{p.invoices}</span>
       </p>
       <p className="mt-0.5 flex text-slate-500">
-        Profit (est.)
+        {t('Profit (est.)')}
         <span className={`ml-auto pl-3 ${p.profit < 0 ? 'text-red-600' : 'text-slate-700'}`}>{formatUsd(p.profit)}</span>
       </p>
     </div>
@@ -521,32 +526,33 @@ const SALE_STATUS: Record<string, string> = {
 }
 
 function RecentSales({ data }: { data: DashboardData | null }) {
+  const t = useT()
   const sales = data?.recent_sales ?? []
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm xl:col-span-2">
       <div className="flex items-center justify-between border-b border-slate-100 p-4 sm:p-5">
         <div>
-          <h3 className="font-bold text-slate-800">Recent sales</h3>
-          <p className="text-xs text-slate-400">Latest 8 invoices</p>
+          <h3 className="font-bold text-slate-800">{t('Recent sales')}</h3>
+          <p className="text-xs text-slate-400">{t('Latest 8 invoices')}</p>
         </div>
         <Link to="/sales" className="text-sm font-semibold text-blue-600 hover:underline">
-          View all
+          {t('View all')}
         </Link>
       </div>
       {!data ? (
         <div className="h-48 animate-pulse bg-slate-50" />
       ) : sales.length === 0 ? (
-        <p className="py-12 text-center text-sm text-slate-400">No sales yet.</p>
+        <p className="py-12 text-center text-sm text-slate-400">{t('No sales yet.')}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="bg-slate-50 text-xs text-slate-500">
-                <th className="px-4 py-3 sm:px-5">Invoice</th>
-                <th className="px-4 py-3">Customer</th>
-                <th className="hidden px-4 py-3 md:table-cell">Cashier</th>
-                <th className="px-4 py-3 text-right">Total</th>
-                <th className="px-4 py-3 sm:pr-5">Status</th>
+                <th className="px-4 py-3 sm:px-5">{t('Invoice')}</th>
+                <th className="px-4 py-3">{t('Customer')}</th>
+                <th className="hidden px-4 py-3 md:table-cell">{t('Cashier')}</th>
+                <th className="px-4 py-3 text-right">{t('Total')}</th>
+                <th className="px-4 py-3 sm:pr-5">{t('Status')}</th>
               </tr>
             </thead>
             <tbody>
@@ -556,19 +562,19 @@ function RecentSales({ data }: { data: DashboardData | null }) {
                     <p className="font-medium text-slate-800">{s.invoice_no}</p>
                     <p className="text-xs text-slate-400">{timeAgo(s.created_at)}</p>
                   </td>
-                  <td className="px-4 py-2.5 text-slate-600">{s.customer_name ?? 'Walk-in'}</td>
+                  <td className="px-4 py-2.5 text-slate-600">{s.customer_name ?? t('Walk-in')}</td>
                   <td className="hidden px-4 py-2.5 text-slate-500 md:table-cell">{s.cashier_name ?? '—'}</td>
                   <td className="whitespace-nowrap px-4 py-2.5 text-right">
                     <p className="font-semibold text-slate-800">{formatUsd(s.total_usd)}</p>
                     {Number(s.debt_usd) > 0 && (
-                      <p className="text-xs text-amber-700">{formatUsd(s.debt_usd)} on credit</p>
+                      <p className="text-xs text-amber-700">{t('{amount} on credit', { amount: formatUsd(s.debt_usd) })}</p>
                     )}
                   </td>
                   <td className="px-4 py-2.5 sm:pr-5">
                     <span
                       className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize ${SALE_STATUS[s.status] ?? ''}`}
                     >
-                      {s.status}
+                      {t(s.status)}
                     </span>
                   </td>
                 </tr>
@@ -582,25 +588,26 @@ function RecentSales({ data }: { data: DashboardData | null }) {
 }
 
 function StockWatch({ data }: { data: DashboardData | null }) {
+  const t = useT()
   const items = data?.stock.items ?? []
   const total = (data?.stock.low_count ?? 0) + (data?.stock.out_count ?? 0)
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="flex items-center justify-between border-b border-slate-100 p-4 sm:p-5">
         <div>
-          <h3 className="font-bold text-slate-800">Stock to reorder</h3>
+          <h3 className="font-bold text-slate-800">{t('Stock to reorder')}</h3>
           <p className="text-xs text-slate-400">
-            {data ? `${total} flavor${total === 1 ? '' : 's'} at or below minimum` : 'Loading…'}
+            {data ? t('{n} flavor(s) at or below minimum', { n: total }) : t('Loading…')}
           </p>
         </div>
         <Link to="/inventory" className="text-sm font-semibold text-blue-600 hover:underline">
-          Inventory
+          {t('Inventory')}
         </Link>
       </div>
       {!data ? (
         <div className="h-48 animate-pulse bg-slate-50" />
       ) : items.length === 0 ? (
-        <p className="py-12 text-center text-sm text-emerald-700">All stock is above minimum. 👍</p>
+        <p className="py-12 text-center text-sm text-emerald-700">{t('All stock is above minimum. 👍')}</p>
       ) : (
         <ul className="divide-y divide-slate-50">
           {items.map((i) => {
@@ -615,7 +622,7 @@ function StockWatch({ data }: { data: DashboardData | null }) {
                     {i.product_name_en}
                   </Link>
                   <p className="text-xs text-slate-400">
-                    {i.variant_name} · min {i.min_stock_base}
+                    {i.variant_name} · {t('min {n}', { n: i.min_stock_base })}
                   </p>
                 </div>
                 <span
@@ -624,7 +631,7 @@ function StockWatch({ data }: { data: DashboardData | null }) {
                   }`}
                 >
                   <AlertTriangle size={12} />
-                  {out ? 'Out' : `${i.stock_base} left`}
+                  {out ? t('Out') : t('{n} left', { n: i.stock_base })}
                 </span>
               </li>
             )

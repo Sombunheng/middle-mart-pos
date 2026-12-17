@@ -9,6 +9,7 @@ import type { PayMethod, PaymentPage } from '../types/payment'
 import { formatKhr, formatUsd } from '../utils/money'
 
 import Pagination from '../components/Pagination'
+import { dateLocale, useT } from '../i18n'
 
 const METHODS: PayMethod[] = ['cash', 'aba', 'wing', 'card']
 const METHOD_LABEL: Record<PayMethod, string> = { cash: 'Cash', aba: 'ABA', wing: 'Wing', card: 'Card' }
@@ -20,7 +21,7 @@ const METHOD_BADGE: Record<PayMethod, string> = {
 }
 
 function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString('en-GB', {
+  return new Date(iso).toLocaleString(dateLocale(), {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -30,10 +31,11 @@ function formatDateTime(iso: string): string {
 }
 
 function formatDay(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
 export default function Payments() {
+  const t = useT()
   const [result, setResult] = useState<PaymentPage | null>(null)
   const [cashiers, setCashiers] = useState<{ id: number; name: string }[]>([])
   const [loading, setLoading] = useState(true)
@@ -123,21 +125,21 @@ export default function Payments() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Payments</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{t('Payments')}</h1>
         <p className="mt-1 text-sm text-slate-500">
-          All money received: sale payments and debt repayments. Use the dates to cash up a day.
+          {t('All money received: sale payments and debt repayments. Use the dates to cash up a day.')}
         </p>
       </div>
 
       {/* Totals: click a method to filter */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
         <div className="col-span-2 rounded-xl border border-slate-200 bg-white p-3 sm:p-5 lg:col-span-1">
-          <p className="text-xs text-slate-500 sm:text-sm">Total received</p>
+          <p className="text-xs text-slate-500 sm:text-sm">{t('Total received')}</p>
           <p className="mt-1 text-xl font-bold text-blue-600 sm:text-2xl">{summary ? formatUsd(summary.total_usd) : '–'}</p>
-          <p className="mt-1 text-xs text-slate-400">{result ? `${result.total} payments` : ''}</p>
+          <p className="mt-1 text-xs text-slate-400">{result ? t('{n} payments', { n: result.total }) : ''}</p>
         </div>
         {METHODS.map((m) => {
-          const t = methodTotal(m)
+          const mt = methodTotal(m)
           const active = method === m
           return (
             <button
@@ -152,12 +154,12 @@ export default function Payments() {
                 active ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200'
               }`}
             >
-              <p className="text-xs text-slate-500 sm:text-sm">{METHOD_LABEL[m]}</p>
-              <p className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">{summary ? formatUsd(t?.amount_usd ?? 0) : '–'}</p>
+              <p className="text-xs text-slate-500 sm:text-sm">{t(METHOD_LABEL[m])}</p>
+              <p className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">{summary ? formatUsd(mt?.amount_usd ?? 0) : '–'}</p>
               <p className="mt-1 text-xs text-slate-400 group-hover:text-blue-600">
                 {m === 'cash' && summary
                   ? `${formatUsd(summary.cash_by_currency.USD ?? 0)} + ${formatKhr(summary.cash_by_currency.KHR ?? 0)}`
-                  : `${t?.count ?? 0} payments`}
+                  : t('{n} payments', { n: mt?.count ?? 0 })}
               </p>
             </button>
           )
@@ -167,14 +169,14 @@ export default function Payments() {
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="space-y-3 border-b border-slate-100 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-bold text-slate-800">Payment list</h2>
+            <h2 className="font-bold text-slate-800">{t('Payment list')}</h2>
             <div className="flex items-center gap-3">
               <button onClick={setToday} className="text-sm font-semibold text-slate-600 hover:text-blue-600">
-                Today
+                {t('Today')}
               </button>
               {filtersOn && (
                 <button onClick={clearFilters} className="text-sm font-semibold text-blue-600 hover:underline">
-                  Clear filters
+                  {t('Clear filters')}
                 </button>
               )}
             </div>
@@ -185,7 +187,7 @@ export default function Payments() {
               <input
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Invoice, customer or phone…"
+                placeholder={t('Invoice, customer or phone…')}
                 className="w-full text-sm outline-none"
               />
             </div>
@@ -196,11 +198,11 @@ export default function Payments() {
                 setPage(1)
               }}
               className={inputClass}
-              aria-label="Type"
+              aria-label={t('Type')}
             >
-              <option value="">Sales & repayments</option>
-              <option value="sale">Sale payments</option>
-              <option value="repayment">Debt repayments</option>
+              <option value="">{t('Sales & repayments')}</option>
+              <option value="sale">{t('Sale payments')}</option>
+              <option value="repayment">{t('Debt repayments')}</option>
             </select>
             <select
               value={currency}
@@ -209,11 +211,11 @@ export default function Payments() {
                 setPage(1)
               }}
               className={inputClass}
-              aria-label="Currency"
+              aria-label={t('Currency')}
             >
-              <option value="">$ and ៛</option>
-              <option value="USD">Dollars only</option>
-              <option value="KHR">Riel only</option>
+              <option value="">{t('$ and ៛')}</option>
+              <option value="USD">{t('Dollars only')}</option>
+              <option value="KHR">{t('Riel only')}</option>
             </select>
             <select
               value={cashierId}
@@ -222,9 +224,9 @@ export default function Payments() {
                 setPage(1)
               }}
               className={inputClass}
-              aria-label="Taken by"
+              aria-label={t('Taken by')}
             >
-              <option value={0}>All staff</option>
+              <option value={0}>{t('All staff')}</option>
               {cashiers.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -232,7 +234,7 @@ export default function Payments() {
               ))}
             </select>
             <label className="flex items-center gap-2 text-sm text-slate-500">
-              From
+              {t('From')}
               <input
                 type="date"
                 value={dateFrom}
@@ -244,7 +246,7 @@ export default function Payments() {
               />
             </label>
             <label className="flex items-center gap-2 text-sm text-slate-500">
-              To
+              {t('To')}
               <input
                 type="date"
                 value={dateTo}
@@ -264,31 +266,31 @@ export default function Payments() {
                   setPage(1)
                 }}
               />
-              Include voided sales
+              {t('Include voided sales')}
             </label>
             <button
               onClick={load}
               disabled={loading}
               className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50"
             >
-              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> Refresh
+              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> {t('Refresh')}
             </button>
           </div>
         </div>
 
         {loading && !result ? (
-          <div className="py-16 text-center text-sm text-slate-400">Loading payments…</div>
+          <div className="py-16 text-center text-sm text-slate-400">{t('Loading payments…')}</div>
         ) : error ? (
           <div className="p-8 text-center">
             <p className="text-sm text-red-600">{error}</p>
             <button onClick={load} className="mt-3 text-sm font-semibold text-blue-600">
-              Try again
+              {t('Try again')}
             </button>
           </div>
         ) : items.length === 0 ? (
           <div className="py-16 text-center">
             <Wallet size={40} className="mx-auto text-slate-300" />
-            <p className="mt-3 font-medium text-slate-600">No payments found</p>
+            <p className="mt-3 font-medium text-slate-600">{t('No payments found')}</p>
             <p className="mt-1 text-sm text-slate-400">{filtersOn ? 'Try other filters.' : 'Payments from the POS show up here.'}</p>
           </div>
         ) : (
@@ -297,12 +299,12 @@ export default function Payments() {
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50 text-xs text-slate-500">
-                    <th className="px-5 py-4">Time</th>
-                    <th className="px-5 py-4">For</th>
-                    <th className="px-5 py-4">Customer</th>
-                    <th className="px-5 py-4">Method</th>
-                    <th className="px-5 py-4 text-right">Amount</th>
-                    <th className="hidden px-5 py-4 lg:table-cell">Taken by</th>
+                    <th className="px-5 py-4">{t('Time')}</th>
+                    <th className="px-5 py-4">{t('For')}</th>
+                    <th className="px-5 py-4">{t('Customer')}</th>
+                    <th className="px-5 py-4">{t('Method')}</th>
+                    <th className="px-5 py-4 text-right">{t('Amount')}</th>
+                    <th className="hidden px-5 py-4 lg:table-cell">{t('Taken by')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -321,10 +323,10 @@ export default function Payments() {
                             </Link>
                           ) : (
                             <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">
-                              Debt repayment
+                              {t('Debt repayment')}
                             </span>
                           )}
-                          {voided && <span className="ml-2 text-xs capitalize">({p.sale_status})</span>}
+                          {voided && <span className="ml-2 text-xs capitalize">({t(p.sale_status ?? '')})</span>}
                         </td>
                         <td className="px-5 py-3">
                           {p.customer_name ? (
@@ -339,12 +341,12 @@ export default function Payments() {
                               <span className="text-slate-700">{p.customer_name}</span>
                             )
                           ) : (
-                            <span className="text-slate-400">Walk-in</span>
+                            <span className="text-slate-400">{t('Walk-in')}</span>
                           )}
                         </td>
                         <td className="px-5 py-3">
                           <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${METHOD_BADGE[p.method]}`}>
-                            {METHOD_LABEL[p.method]}
+                            {t(METHOD_LABEL[p.method])}
                           </span>
                         </td>
                         <td className="whitespace-nowrap px-5 py-3 text-right">
@@ -382,20 +384,20 @@ export default function Payments() {
       {summary && summary.by_day.length > 0 && (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-100 p-4 sm:p-5">
-            <h2 className="font-bold text-slate-800">Totals per day</h2>
-            <p className="mt-1 text-xs text-slate-400">For the filters above · last {summary.by_day.length} days with payments</p>
+            <h2 className="font-bold text-slate-800">{t('Totals per day')}</h2>
+            <p className="mt-1 text-xs text-slate-400">{t('For the filters above · last {n} days with payments', { n: summary.by_day.length })}</p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50 text-xs text-slate-500">
-                  <th className="px-5 py-3">Day</th>
+                  <th className="px-5 py-3">{t('Day')}</th>
                   {METHODS.map((m) => (
                     <th key={m} className="px-5 py-3 text-right">
-                      {METHOD_LABEL[m]}
+                      {t(METHOD_LABEL[m])}
                     </th>
                   ))}
-                  <th className="px-5 py-3 text-right">Total</th>
+                  <th className="px-5 py-3 text-right">{t('Total')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -408,7 +410,7 @@ export default function Payments() {
                       setPage(1)
                     }}
                     className="cursor-pointer border-b border-slate-50 hover:bg-blue-50/40"
-                    title="Show this day's payments"
+                    title={t("Show this day's payments")}
                   >
                     <td className="px-5 py-2.5 font-medium text-slate-700">{formatDay(d.date)}</td>
                     {METHODS.map((m) => (

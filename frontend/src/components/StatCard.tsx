@@ -1,6 +1,8 @@
 
 import type { ReactNode } from 'react'
 
+import { useT } from '../i18n'
+
 interface StatCardProps {
   title: string
   value: string
@@ -16,6 +18,7 @@ export default function StatCard({
   icon,
   positive = true,
 }: StatCardProps) {
+  const t = useT()
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between">
@@ -42,7 +45,7 @@ export default function StatCard({
         </span>
 
         <span className="ml-1 text-slate-400">
-          vs last month
+          {t('vs last month')}
         </span>
       </p>
     </div>

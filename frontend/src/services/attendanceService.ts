@@ -1,5 +1,6 @@
 import api from './api'
 import type { AttendanceList, AttendanceQr, AttendanceRecord, AttendanceTicket, MyAttendance } from '../types/attendance'
+import { dateLocale, translate } from '../i18n'
 
 export const attendanceService = {
   qr: async (): Promise<AttendanceQr> => (await api.get<AttendanceQr>('/attendance/qr')).data,
@@ -47,16 +48,16 @@ export function claimCode(token: string): Promise<AttendanceTicket> {
 }
 
 export function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
 }
 
 export function formatDay(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+  return new Date(iso).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
 export function formatMinutes(minutes: number | null | undefined): string {
   if (minutes == null) return '—'
   const h = Math.floor(minutes / 60)
   const m = minutes % 60
-  return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`
+  return h ? translate('{h}h {m}m', { h, m: String(m).padStart(2, '0') }) : translate('{m}m', { m })
 }

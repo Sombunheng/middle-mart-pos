@@ -6,6 +6,8 @@ Cash in the drawer, per currency:
     while the shift was open)
   - change given back
 Voided / refunded sales are left out: their money was handed back.
+Money taken or given back while editing an invoice counts in the drawer of
+the shift that did the edit (Payment.shift_id / SaleEdit.shift_id).
 ABA / Wing / card payments don't go in the drawer; they are reported separately.
 """
 
@@ -17,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.models.payment import Payment
 from app.models.sale import Sale
+from app.models.sale_edit import SaleEdit
 from app.models.shift import Shift
 
 CENT = Decimal("0.01")
@@ -51,7 +54,9 @@ def shift_summary(db: Session, shift: Shift) -> dict:
         .outerjoin(Sale, Sale.id == Payment.sale_id)
         .filter(
             or_(
-                completed_sale,
+                # sale payments: in the sale's shift, or the shift that took
+                # them while editing the invoice
+                and_(Sale.status == "completed", func.coalesce(Payment.shift_id, Sale.shift_id) == shift.id),
                 and_(
                     Payment.sale_id.is_(None),
                     Payment.created_by == shift.cashier_id,
@@ -80,6 +85,15 @@ def shift_summary(db: Session, shift: Shift) -> dict:
         .group_by(Sale.change_currency)
         .all()
     )
+    # plus change given back while editing invoices in this shift
+    for currency, amount in (
+        db.query(SaleEdit.change_currency, func.coalesce(func.sum(SaleEdit.change_amount), 0))
+        .join(Sale, Sale.id == SaleEdit.sale_id)
+        .filter(SaleEdit.shift_id == shift.id, Sale.status == "completed")
+        .group_by(SaleEdit.change_currency)
+        .all()
+    ):
+        change[currency] = Decimal(change.get(currency, 0)) + Decimal(amount)
     change_usd = Decimal(change.get("USD", 0))
     change_khr = Decimal(change.get("KHR", 0))
 

@@ -21,14 +21,18 @@ import {
     Store,
     Globe,
     QrCode,
+    Briefcase,
+    ContactRound,
     X,
   } from 'lucide-react'
   import { useEffect, useState } from 'react'
   import { onlineOrderService } from '../services/onlineOrderService'
+  import { staffService } from '../services/staffService'
   
   import { NavLink, useLocation } from 'react-router-dom'
   import { useAuth } from '../contexts/AuthContext'
   import { PAGE_PERMISSION } from '../config/permissions'
+  import { useT } from '../i18n'
   
   interface SidebarProps {
     open: boolean
@@ -75,7 +79,9 @@ import {
     {
       title: 'SYSTEM',
       items: [
+        { name: 'My Work', path: '/my-work', icon: Briefcase },
         { name: 'Attendance', path: '/attendance', icon: QrCode },
+        { name: 'Staff & Payroll', path: '/staff', icon: ContactRound },
         { name: 'Reports', path: '/reports', icon: BarChart3 },
         { name: 'Users & Roles', path: '/users', icon: UserCog },
         { name: 'Settings', path: '/settings', icon: Settings },
@@ -88,7 +94,11 @@ import {
     const [newOrders, setNewOrders] = useState(0)
     const { pathname } = useLocation()
     const { can, isAdmin } = useAuth()
+    const t = useT()
     const canHandleOrders = can('online_orders.manage')
+    // Staff requests waiting for an answer, for admins
+    const [staffPending, setStaffPending] = useState(0)
+    const canManageStaff = can('staff.manage')
     // Only show pages this user is allowed to open
     const visibleGroups = menuGroups
       .map((group) => ({
@@ -109,6 +119,17 @@ import {
       const id = window.setInterval(check, 60_000)
       return () => window.clearInterval(id)
     }, [pathname, canHandleOrders]) // also re-check when moving between pages
+    useEffect(() => {
+      if (!canManageStaff) return
+      const check = () =>
+        staffService
+          .counts()
+          .then((c) => setStaffPending(c.pending))
+          .catch(() => undefined)
+      check()
+      const id = window.setInterval(check, 60_000)
+      return () => window.clearInterval(id)
+    }, [pathname, canManageStaff])
 
     return (
       <>
@@ -136,7 +157,7 @@ import {
                   Middle Mart
                 </h1>
                 <p className="text-xs text-slate-400">
-                  POS Management System
+                  {t('POS Management System')}
                 </p>
               </div>
             </div>
@@ -154,7 +175,7 @@ import {
             {visibleGroups.map((group) => (
               <div key={group.title}>
                 <p className="mb-3 px-3 text-[10px] font-bold tracking-widest text-slate-400">
-                  {group.title}
+                  {t(group.title)}
                 </p>
   
                 <div className="space-y-1">
@@ -176,10 +197,15 @@ import {
                         }
                       >
                         <Icon size={19} strokeWidth={1.8} />
-                        {item.name}
+                        {t(item.name)}
                         {item.path === '/online-orders' && newOrders > 0 && (
-                          <span className="ml-auto rounded-full bg-amber-500 px-2 text-xs font-bold text-white" aria-label={`${newOrders} new`}>
+                          <span className="ml-auto rounded-full bg-amber-500 px-2 text-xs font-bold text-white" aria-label={t('{n} new', { n: newOrders })}>
                             {newOrders}
+                          </span>
+                        )}
+                        {item.path === '/staff' && staffPending > 0 && (
+                          <span className="ml-auto rounded-full bg-red-500 px-2 text-xs font-bold text-white" aria-label={t('{n} waiting', { n: staffPending })}>
+                            {staffPending}
                           </span>
                         )}
                       </NavLink>
@@ -197,7 +223,7 @@ import {
                 Middle Mart POS
               </p>
               <p className="mt-1 text-xs text-slate-400">
-                Version 1.0.0
+                {t('Version {v}', { v: '1.0.0' })}
               </p>
             </div>
           </div>
