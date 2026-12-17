@@ -1,6 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { AlertTriangle } from 'lucide-react'
 
+import { useT } from '../i18n'
+
 interface ConfirmDialogProps {
   title: string
   message: ReactNode
@@ -16,12 +18,13 @@ interface ConfirmDialogProps {
 export default function ConfirmDialog({
   title,
   message,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel,
+  cancelLabel,
   danger = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const t = useT()
   const cancelButton = useRef<HTMLButtonElement>(null)
   const latestCancel = useRef(onCancel)
 
@@ -73,7 +76,7 @@ export default function ConfirmDialog({
             onClick={onCancel}
             className="flex-1 rounded-lg border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
-            {cancelLabel}
+            {cancelLabel ?? t('Cancel')}
           </button>
           <button
             onClick={onConfirm}
@@ -81,7 +84,7 @@ export default function ConfirmDialog({
               danger ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'
             }`}
           >
-            {confirmLabel}
+            {confirmLabel ?? t('Confirm')}
           </button>
         </div>
       </div>

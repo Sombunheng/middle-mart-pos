@@ -18,6 +18,7 @@ import type { InventoryRow, InventoryUnit, MovementPage, MovementType } from '..
 import { formatUsd } from '../utils/money'
 
 import Pagination from '../components/Pagination'
+import { dateLocale, translate, useT } from '../i18n'
 
 type StockStatus = 'ok' | 'low' | 'out'
 type StatusFilter = 'all' | StockStatus | 'attention'
@@ -48,7 +49,7 @@ function breakdown(qty: number, units: InventoryUnit[]): string | null {
 }
 
 function formatDateTime(value: string): string {
-  return new Date(value).toLocaleString('en-GB', {
+  return new Date(value).toLocaleString(dateLocale(), {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -71,6 +72,7 @@ const TYPE_BADGE: Record<MovementType, string> = {
 }
 
 export default function Inventory() {
+  const t = useT()
   const [tab, setTab] = useState<Tab>('stock')
 
   const [rows, setRows] = useState<InventoryRow[]>([])
@@ -96,7 +98,7 @@ export default function Inventory() {
     try {
       setRows(await inventoryService.getStock())
     } catch (err) {
-      setError(apiError(err, 'Failed to load stock.'))
+      setError(apiError(err, translate('Failed to load stock.')))
     } finally {
       setLoading(false)
     }
@@ -193,40 +195,40 @@ export default function Inventory() {
     <div className="space-y-6">
       {/* Heading */}
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Inventory</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{t('Inventory')}</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Stock on hand for every flavor, stock adjustments and movement history.
+          {t('Stock on hand for every flavor, stock adjustments and movement history.')}
         </p>
       </div>
 
       {/* Summary (click to filter) */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat
-          label="Flavors tracked"
+          label={t('Flavors tracked')}
           value={loading ? undefined : String(summary.flavors)}
-          hint="Show all"
+          hint={t('Show all')}
           active={tab === 'stock' && status === 'all'}
           onClick={() => pickStatus('all')}
         />
         <Stat
-          label="Stock value (at cost)"
+          label={t('Stock value (at cost)')}
           value={loading ? undefined : formatUsd(summary.value)}
           valueClass="text-blue-600"
-          hint="Total of stock × cost"
+          hint={t('Total of stock × cost')}
         />
         <Stat
-          label="Low stock"
+          label={t('Low stock')}
           value={loading ? undefined : String(summary.low)}
           valueClass={summary.low ? 'text-amber-600' : 'text-emerald-600'}
-          hint={status === 'low' ? 'Showing these' : 'Show these'}
+          hint={status === 'low' ? translate('Showing these') : translate('Show these')}
           active={tab === 'stock' && status === 'low'}
           onClick={() => pickStatus('low')}
         />
         <Stat
-          label="Out of stock"
+          label={t('Out of stock')}
           value={loading ? undefined : String(summary.out)}
           valueClass={summary.out ? 'text-red-500' : 'text-emerald-600'}
-          hint={status === 'out' ? 'Showing these' : 'Show these'}
+          hint={status === 'out' ? translate('Showing these') : translate('Show these')}
           active={tab === 'stock' && status === 'out'}
           onClick={() => pickStatus('out')}
         />
@@ -247,10 +249,10 @@ export default function Inventory() {
       {/* Tabs */}
       <div className="flex gap-1 rounded-xl bg-slate-100 p-1 sm:w-fit">
         <TabButton active={tab === 'stock'} onClick={() => setTab('stock')} icon={<Warehouse size={16} />}>
-          Stock levels
+          {t('Stock levels')}
         </TabButton>
         <TabButton active={tab === 'movements'} onClick={() => showHistory(historyFor)} icon={<History size={16} />}>
-          Movement history
+          {t('Movement history')}
         </TabButton>
       </div>
 
@@ -259,7 +261,7 @@ export default function Inventory() {
           {/* Filters */}
           <div className="flex flex-col justify-between gap-4 border-b border-slate-100 p-4 sm:p-5 xl:flex-row xl:items-center">
             <div>
-              <h2 className="font-bold text-slate-800">Stock levels</h2>
+              <h2 className="font-bold text-slate-800">{t('Stock levels')}</h2>
               <p className="mt-1 text-xs text-slate-400">{loading ? 'Loading…' : `${filtered.length} flavors found`}</p>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
@@ -271,7 +273,7 @@ export default function Inventory() {
                     setSearch(e.target.value)
                     setPage(1)
                   }}
-                  placeholder="Product, flavor, SKU or barcode…"
+                  placeholder={t('Product, flavor, SKU or barcode…')}
                   className="w-full text-sm outline-none"
                 />
               </div>
@@ -282,9 +284,9 @@ export default function Inventory() {
                   setPage(1)
                 }}
                 className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none"
-                aria-label="Category"
+                aria-label={t('Category')}
               >
-                <option value={0}>All Categories</option>
+                <option value={0}>{t('All Categories')}</option>
                 {categories.map(([id, name]) => (
                   <option key={id} value={id}>
                     {name}
@@ -298,13 +300,13 @@ export default function Inventory() {
                   setPage(1)
                 }}
                 className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none"
-                aria-label="Stock status"
+                aria-label={t('Stock status')}
               >
-                <option value="all">All stock</option>
-                <option value="attention">Needs attention</option>
-                <option value="ok">In stock</option>
-                <option value="low">Low stock</option>
-                <option value="out">Out of stock</option>
+                <option value="all">{t('All stock')}</option>
+                <option value="attention">{t('Needs attention')}</option>
+                <option value="ok">{t('In stock')}</option>
+                <option value="low">{t('Low stock')}</option>
+                <option value="out">{t('Out of stock')}</option>
               </select>
               <label className="flex items-center gap-2 text-sm text-slate-600">
                 <input
@@ -316,33 +318,33 @@ export default function Inventory() {
                   }}
                   className="h-4 w-4 accent-blue-600"
                 />
-                Show inactive
+                {t('Show inactive')}
               </label>
               <button
                 onClick={load}
                 disabled={loading}
                 className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50"
               >
-                <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> Refresh
+                <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> {t('Refresh')}
               </button>
             </div>
           </div>
 
           {loading && rows.length === 0 ? (
-            <div className="py-16 text-center text-sm text-slate-400">Loading stock…</div>
+            <div className="py-16 text-center text-sm text-slate-400">{t('Loading stock…')}</div>
           ) : error ? (
             <div className="p-8 text-center">
               <p className="text-sm text-red-600">{error}</p>
               <button onClick={load} className="mt-3 text-sm font-semibold text-blue-600">
-                Try again
+                {t('Try again')}
               </button>
             </div>
           ) : filtered.length === 0 ? (
             <div className="py-16 text-center">
               <Warehouse size={40} className="mx-auto text-slate-300" />
-              <p className="mt-3 font-medium text-slate-600">Nothing found</p>
+              <p className="mt-3 font-medium text-slate-600">{t('Nothing found')}</p>
               <p className="mt-1 text-sm text-slate-400">
-                {status === 'all' ? 'Try another search or category.' : 'Nice — nothing matches this check.'}
+                {status === 'all' ? translate('Try another search or category.') : translate('Nice — nothing matches this check.')}
               </p>
             </div>
           ) : (
@@ -351,13 +353,13 @@ export default function Inventory() {
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-slate-100 bg-slate-50 text-xs text-slate-500">
-                      <th className="px-5 py-4">Product · Flavor</th>
-                      <th className="hidden px-5 py-4 lg:table-cell">Category</th>
-                      <th className="px-5 py-4 text-right">On hand</th>
-                      <th className="hidden px-5 py-4 text-right md:table-cell">Min</th>
-                      <th className="hidden px-5 py-4 text-right md:table-cell">Value</th>
-                      <th className="px-5 py-4">Status</th>
-                      <th className="px-5 py-4 text-right">Actions</th>
+                      <th className="px-5 py-4">{t('Product · Flavor')}</th>
+                      <th className="hidden px-5 py-4 lg:table-cell">{t('Category')}</th>
+                      <th className="px-5 py-4 text-right">{t('On hand')}</th>
+                      <th className="hidden px-5 py-4 text-right md:table-cell">{t('Min')}</th>
+                      <th className="hidden px-5 py-4 text-right md:table-cell">{t('Value')}</th>
+                      <th className="px-5 py-4">{t('Status')}</th>
+                      <th className="px-5 py-4 text-right">{t('Actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -377,7 +379,7 @@ export default function Inventory() {
                             <span className="text-slate-500"> · {r.variant_name}</span>
                             <p className="text-xs text-slate-400">
                               {r.barcode || r.variant_sku}
-                              {inactive && <span className="ml-2 text-red-500">Inactive</span>}
+                              {inactive && <span className="ml-2 text-red-500">{t('Inactive')}</span>}
                             </p>
                           </td>
                           <td className="hidden px-5 py-3 text-slate-600 lg:table-cell">{r.category_name ?? '—'}</td>
@@ -400,7 +402,7 @@ export default function Inventory() {
                             <span
                               className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_BADGE[s].className}`}
                             >
-                              {STATUS_BADGE[s].label}
+                              {t(STATUS_BADGE[s].label)}
                             </span>
                           </td>
                           <td className="px-5 py-3">
@@ -408,15 +410,15 @@ export default function Inventory() {
                               <button
                                 onClick={() => setAdjusting(r)}
                                 className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
-                                title="Adjust stock"
+                                title={t('Adjust stock')}
                               >
-                                <SlidersHorizontal size={14} /> Adjust
+                                <SlidersHorizontal size={14} /> {t('Adjust')}
                               </button>
                               <button
                                 onClick={() => showHistory(r)}
                                 className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
-                                title="Movement history"
-                                aria-label={`History of ${r.product_name_en} ${r.variant_name}`}
+                                title={t('Movement history')}
+                                aria-label={t('History of {name}', { name: `${r.product_name_en} ${r.variant_name}` })}
                               >
                                 <History size={17} />
                               </button>
@@ -463,6 +465,7 @@ export default function Inventory() {
 // ---------------- Movement history ----------------
 
 function MovementsPanel({ variant, onClearVariant }: { variant: InventoryRow | null; onClearVariant: () => void }) {
+  const t = useT()
   const [result, setResult] = useState<MovementPage | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -520,9 +523,9 @@ function MovementsPanel({ variant, onClearVariant }: { variant: InventoryRow | n
       <div className="space-y-4 border-b border-slate-100 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-bold text-slate-800">Movement history</h2>
+            <h2 className="font-bold text-slate-800">{t('Movement history')}</h2>
             <p className="mt-1 text-xs text-slate-400">
-              {result ? `${result.total} movements` : 'Loading…'}
+              {result ? t('{n} movements', { n: result.total }) : t('Loading…')}
             </p>
           </div>
           {variant && (
@@ -531,8 +534,8 @@ function MovementsPanel({ variant, onClearVariant }: { variant: InventoryRow | n
               <button
                 onClick={onClearVariant}
                 className="rounded-full p-1 hover:bg-blue-100"
-                aria-label="Show all flavors"
-                title="Show all flavors"
+                aria-label={t('Show all flavors')}
+                title={t('Show all flavors')}
               >
                 <X size={14} />
               </button>
@@ -547,7 +550,7 @@ function MovementsPanel({ variant, onClearVariant }: { variant: InventoryRow | n
               <input
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Product, flavor, barcode or note…"
+                placeholder={t('Product, flavor, barcode or note…')}
                 className="w-full text-sm outline-none"
               />
             </div>
@@ -559,16 +562,16 @@ function MovementsPanel({ variant, onClearVariant }: { variant: InventoryRow | n
               setPage(1)
             }}
             className={inputClass}
-            aria-label="Type"
+            aria-label={t('Type')}
           >
-            <option value="">All types</option>
-            <option value="purchase">Purchase</option>
-            <option value="sale">Sale</option>
-            <option value="return">Return</option>
-            <option value="adjustment">Adjustment</option>
+            <option value="">{t('All types')}</option>
+            <option value="purchase">{t('Purchase')}</option>
+            <option value="sale">{t('Sale')}</option>
+            <option value="return">{t('Return')}</option>
+            <option value="adjustment">{t('Adjustment')}</option>
           </select>
           <label className="flex items-center gap-2 text-sm text-slate-500">
-            From
+            {t('From')}
             <input
               type="date"
               value={dateFrom}
@@ -580,7 +583,7 @@ function MovementsPanel({ variant, onClearVariant }: { variant: InventoryRow | n
             />
           </label>
           <label className="flex items-center gap-2 text-sm text-slate-500">
-            To
+            {t('To')}
             <input
               type="date"
               value={dateTo}
@@ -596,25 +599,25 @@ function MovementsPanel({ variant, onClearVariant }: { variant: InventoryRow | n
             disabled={loading}
             className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50"
           >
-            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> Refresh
+            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> {t('Refresh')}
           </button>
         </div>
       </div>
 
       {loading && !result ? (
-        <div className="py-16 text-center text-sm text-slate-400">Loading movements…</div>
+        <div className="py-16 text-center text-sm text-slate-400">{t('Loading movements…')}</div>
       ) : error ? (
         <div className="p-8 text-center">
           <p className="text-sm text-red-600">{error}</p>
           <button onClick={load} className="mt-3 text-sm font-semibold text-blue-600">
-            Try again
+            {t('Try again')}
           </button>
         </div>
       ) : items.length === 0 ? (
         <div className="py-16 text-center">
           <ClipboardList size={40} className="mx-auto text-slate-300" />
-          <p className="mt-3 font-medium text-slate-600">No movements found</p>
-          <p className="mt-1 text-sm text-slate-400">Try another type or date range.</p>
+          <p className="mt-3 font-medium text-slate-600">{t('No movements found')}</p>
+          <p className="mt-1 text-sm text-slate-400">{t('Try another type or date range.')}</p>
         </div>
       ) : (
         <div className={loading ? 'pointer-events-none opacity-60 transition-opacity' : ''}>
@@ -622,12 +625,12 @@ function MovementsPanel({ variant, onClearVariant }: { variant: InventoryRow | n
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50 text-xs text-slate-500">
-                  <th className="px-5 py-4">Date</th>
-                  {!variant && <th className="px-5 py-4">Product · Flavor</th>}
-                  <th className="px-5 py-4">Type</th>
-                  <th className="px-5 py-4 text-right">Qty</th>
-                  <th className="hidden px-5 py-4 md:table-cell">Note</th>
-                  <th className="hidden px-5 py-4 lg:table-cell">By</th>
+                  <th className="px-5 py-4">{t('Date')}</th>
+                  {!variant && <th className="px-5 py-4">{t('Product · Flavor')}</th>}
+                  <th className="px-5 py-4">{t('Type')}</th>
+                  <th className="px-5 py-4 text-right">{t('Qty')}</th>
+                  <th className="hidden px-5 py-4 md:table-cell">{t('Note')}</th>
+                  <th className="hidden px-5 py-4 lg:table-cell">{t('By')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -644,7 +647,7 @@ function MovementsPanel({ variant, onClearVariant }: { variant: InventoryRow | n
                     )}
                     <td className="px-5 py-3">
                       <span className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize ${TYPE_BADGE[m.type]}`}>
-                        {m.type}
+                        {t(m.type)}
                       </span>
                     </td>
                     <td
@@ -703,6 +706,7 @@ function AdjustModal({
   onSave: (qtyBase: number, note: string) => Promise<void>
   onClose: () => void
 }) {
+  const t = useT()
   const units = row.units.length ? row.units : [{ name_en: row.base_unit ?? 'unit', name_km: '', factor: 1 }]
 
   const [mode, setMode] = useState<AdjustMode>('add')
@@ -738,11 +742,11 @@ function AdjustModal({
     e.preventDefault()
     setError('')
     if (!validAmount || (mode !== 'count' && amount === 0)) {
-      setError(mode === 'count' ? 'Enter the quantity you counted (0 or more).' : 'Enter a whole number above 0.')
+      setError(mode === 'count' ? translate('Enter the quantity you counted (0 or more).') : translate('Enter a whole number above 0.'))
       return
     }
     if (delta === 0) {
-      setError('The counted stock matches the system — nothing to change.')
+      setError(translate('The counted stock matches the system — nothing to change.'))
       return
     }
     if (after < 0) {
@@ -750,7 +754,7 @@ function AdjustModal({
       return
     }
     if (reason === 'Other' && !note.trim()) {
-      setError('Write a short note for "Other".')
+      setError(translate('Write a short note for "Other".'))
       return
     }
 
@@ -764,7 +768,7 @@ function AdjustModal({
     try {
       await onSave(delta, parts.join(' — '))
     } catch (err) {
-      setError(apiError(err, 'Could not adjust the stock.'))
+      setError(apiError(err, translate('Could not adjust the stock.')))
       setSaving(false)
     }
   }
@@ -777,7 +781,7 @@ function AdjustModal({
         mode === m ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
       }`}
     >
-      {icon} {label}
+      {icon} {t(label)}
     </button>
   )
 
@@ -790,7 +794,7 @@ function AdjustModal({
       <div className="flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-white shadow-xl sm:max-w-md sm:rounded-2xl">
         <div className="flex items-start justify-between border-b border-slate-100 p-5">
           <div>
-            <h2 className="text-xl font-semibold text-slate-800">Adjust Stock</h2>
+            <h2 className="text-xl font-semibold text-slate-800">{t('Adjust Stock')}</h2>
             <p className="mt-0.5 text-sm text-slate-500">
               {row.product_name_en} · <b>{row.variant_name}</b>
             </p>
@@ -799,7 +803,7 @@ function AdjustModal({
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             <X size={20} />
           </button>
@@ -815,7 +819,7 @@ function AdjustModal({
 
             <div>
               <label className={labelClass}>
-                {mode === 'count' ? 'Quantity counted on the shelf' : `Quantity to ${mode}`}
+                {mode === 'count' ? t('Quantity counted on the shelf') : mode === 'add' ? t('Quantity to add') : t('Quantity to remove')}
               </label>
               <div className="flex gap-2">
                 <input
@@ -835,7 +839,7 @@ function AdjustModal({
                     onChange={(e) => setUnitIndex(Number(e.target.value))}
                     disabled={saving}
                     className="rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none"
-                    aria-label="Unit"
+                    aria-label={t('Unit')}
                   >
                     {units.map((u, i) => (
                       <option key={u.name_en} value={i}>
@@ -851,25 +855,25 @@ function AdjustModal({
             {/* Before -> after */}
             <div className="grid grid-cols-3 items-center rounded-lg bg-slate-50 p-3 text-center text-sm">
               <div>
-                <p className="text-xs text-slate-500">Now</p>
+                <p className="text-xs text-slate-500">{t('Now')}</p>
                 <p className="font-bold text-slate-800">{row.stock_base}</p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Change</p>
+                <p className="text-xs text-slate-500">{t('Change')}</p>
                 <p className={`font-bold ${delta > 0 ? 'text-emerald-600' : delta < 0 ? 'text-red-500' : 'text-slate-400'}`}>
                   {delta > 0 ? `+${delta}` : delta}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">After</p>
+                <p className="text-xs text-slate-500">{t('After')}</p>
                 <p className={`font-bold ${after < 0 ? 'text-red-600' : 'text-slate-800'}`}>{after}</p>
               </div>
-              <p className="col-span-3 mt-1 text-xs text-slate-400">in {row.base_unit ?? 'base units'}</p>
+              <p className="col-span-3 mt-1 text-xs text-slate-400">{t('in {unit}', { unit: row.base_unit ?? t('base units') })}</p>
             </div>
 
             {mode !== 'count' && (
               <div>
-                <label className={labelClass}>Reason</label>
+                <label className={labelClass}>{t('Reason')}</label>
                 <select
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
@@ -877,7 +881,7 @@ function AdjustModal({
                   className={inputClass}
                 >
                   {REASONS[mode].map((r) => (
-                    <option key={r}>{r}</option>
+                    <option key={r} value={r}>{t(r)}</option>
                   ))}
                 </select>
               </div>
@@ -885,14 +889,14 @@ function AdjustModal({
 
             <div>
               <label className={labelClass}>
-                Note{' '}
-                <span className="font-normal text-slate-400">{reason === 'Other' ? '(required)' : '(optional)'}</span>
+                {t('Note')}{' '}
+                <span className="font-normal text-slate-400">{reason === 'Other' ? t('(required)') : t('(optional)')}</span>
               </label>
               <input
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 maxLength={500}
-                placeholder="e.g. 2 cans dented in delivery"
+                placeholder={t('e.g. 2 cans dented in delivery')}
                 disabled={saving}
                 className={inputClass}
               />
@@ -908,14 +912,14 @@ function AdjustModal({
               disabled={saving}
               className="flex-1 rounded-lg border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
-              Cancel
+              {t('Cancel')}
             </button>
             <button
               type="submit"
               disabled={saving}
               className="flex-1 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
             >
-              {saving ? 'Saving…' : 'Save adjustment'}
+              {saving ? t('Saving…') : t('Save adjustment')}
             </button>
           </div>
         </form>

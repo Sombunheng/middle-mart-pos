@@ -100,6 +100,18 @@ export interface SaleCreateInput {
   online_order_id?: number // completing an order from the online shop
 }
 
+// Edit a sold invoice in place (same invoice number)
+export interface SaleEditInput {
+  shift_id: number
+  customer_id: number | null
+  sale_type: SaleType
+  discount_usd: number
+  change_currency: Currency
+  payments: SalePaymentInput[] // extra money taken now
+  items: SaleCreateInput['items']
+  reason?: string
+}
+
 export interface SaleResult {
   id: number
   invoice_no: string

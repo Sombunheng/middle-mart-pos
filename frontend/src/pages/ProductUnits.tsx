@@ -14,6 +14,7 @@ import { formatUsd } from '../utils/money'
 
 import ConfirmDialog from '../components/ConfirmDialog'
 import Pagination from '../components/Pagination'
+import { translate, useT } from '../i18n'
 
 // Every product, page by page (the plain /products/ list stops at 100 active ones)
 async function loadAllProducts(): Promise<Product[]> {
@@ -45,6 +46,7 @@ export interface ProductUnitFormData {
 }
 
 export default function ProductUnits() {
+  const t = useT()
   const navigate = useNavigate()
   const [productUnits, setProductUnits] = useState<ProductUnit[]>([])
   const [products, setProducts] = useState<Product[]>([])
@@ -84,7 +86,7 @@ export default function ProductUnits() {
       setProducts(prods)
       setUnits(unitList)
     } catch (err) {
-      setError(apiError(err, 'Failed to load product units.'))
+      setError(apiError(err, translate('Failed to load product units.')))
     } finally {
       setLoading(false)
     }
@@ -164,7 +166,7 @@ export default function ProductUnits() {
     const p = productById.get(data.product_id)
     setNotice({
       type: 'ok',
-      text: `${existing ? 'Updated' : 'Added'} ${unitName(data.unit_id)} for ${p?.name_en ?? 'product'}.`,
+      text: translate(existing ? 'Updated {unit} for {product}.' : 'Added {unit} for {product}.', { unit: unitName(data.unit_id), product: p?.name_en ?? translate('product') }),
     })
     setForm(undefined)
     await loadAll()
@@ -177,8 +179,8 @@ export default function ProductUnits() {
       type: 'ok',
       text:
         price == null
-          ? `Cleared the ${unitName(pu.unit_id)} price for ${p?.name_en ?? 'product'}.`
-          : `${p?.name_en ?? 'Product'} · ${unitName(pu.unit_id)} now sells for ${formatUsd(price)}.`,
+          ? translate('Cleared the {unit} price for {product}.', { unit: unitName(pu.unit_id), product: p?.name_en ?? translate('product') })
+          : translate('{product} · {unit} now sells for {price}.', { product: p?.name_en ?? translate('Product'), unit: unitName(pu.unit_id), price: formatUsd(price) }),
     })
     setPricing(null)
     await loadAll()
@@ -189,10 +191,10 @@ export default function ProductUnits() {
     setWorking(true)
     try {
       await productUnitService.remove(deleting.id)
-      setNotice({ type: 'ok', text: `Removed ${unitName(deleting.unit_id)} from the product.` })
+      setNotice({ type: 'ok', text: translate('Removed {unit} from the product.', { unit: unitName(deleting.unit_id) }) })
       await loadAll()
     } catch (err) {
-      setNotice({ type: 'error', text: apiError(err, 'Could not delete the product unit.') })
+      setNotice({ type: 'error', text: apiError(err, translate('Could not delete the product unit.')) })
     } finally {
       setWorking(false)
       setDeleting(null)
@@ -206,9 +208,9 @@ export default function ProductUnits() {
       {/* Heading */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Product Units</h1>
+          <h1 className="text-2xl font-bold text-slate-900">{t('Product Units')}</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Which units each product is sold in, and how many base units are inside each one.
+            {t('Which units each product is sold in, and how many base units are inside each one.')}
           </p>
         </div>
         <button
@@ -216,15 +218,15 @@ export default function ProductUnits() {
           disabled={loading}
           className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
         >
-          <Plus size={18} /> Add Product Unit
+          <Plus size={18} /> {t('Add Product Unit')}
         </button>
       </div>
 
       {/* Summary */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat
-          label="Product units"
-          hint="Show all"
+          label={t('Product units')}
+          hint={t('Show all')}
           value={loading ? undefined : productUnits.length}
           active={!search && !unitFilter && priceFilter === 'all'}
           onClick={() => {
@@ -235,20 +237,20 @@ export default function ProductUnits() {
           }}
         />
         <Stat
-          label="Products with units"
-          hint="Open Products →"
+          label={t('Products with units')}
+          hint={t('Open Products →')}
           value={loading ? undefined : productsWithUnits}
           onClick={() => navigate('/products')}
         />
         <Stat
-          label="Units available"
-          hint="Manage units →"
+          label={t('Units available')}
+          hint={t('Manage units →')}
           value={loading ? undefined : units.length}
           onClick={() => navigate('/units')}
         />
         <Stat
-          label="Without a price"
-          hint={priceFilter === 'missing' ? 'Showing these' : 'Show these'}
+          label={t('Without a price')}
+          hint={priceFilter === 'missing' ? translate('Showing these') : translate('Show these')}
           value={loading ? undefined : unitsWithoutPrice}
           valueClass={unitsWithoutPrice ? 'text-amber-600' : 'text-emerald-600'}
           active={priceFilter === 'missing'}
@@ -274,7 +276,7 @@ export default function ProductUnits() {
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col justify-between gap-4 border-b border-slate-100 p-4 sm:p-5 lg:flex-row lg:items-center">
           <div>
-            <h2 className="font-bold text-slate-800">Product Unit List</h2>
+            <h2 className="font-bold text-slate-800">{t('Product Unit List')}</h2>
             <p className="mt-1 text-xs text-slate-400">{loading ? 'Loading…' : `${filtered.length} rows found`}</p>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:flex sm:items-center">
@@ -286,7 +288,7 @@ export default function ProductUnits() {
                   setSearch(e.target.value)
                   setPage(1)
                 }}
-                placeholder="Search product name or SKU…"
+                placeholder={t('Search product name or SKU…')}
                 className="w-full text-sm outline-none"
               />
             </div>
@@ -297,9 +299,9 @@ export default function ProductUnits() {
                 setPage(1)
               }}
               className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none"
-              aria-label="Unit"
+              aria-label={t('Unit')}
             >
-              <option value={0}>All Units</option>
+              <option value={0}>{t('All Units')}</option>
               {units.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.name_en}
@@ -313,36 +315,36 @@ export default function ProductUnits() {
                 setPage(1)
               }}
               className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none"
-              aria-label="Price"
+              aria-label={t('Price')}
             >
-              <option value="all">Any price</option>
-              <option value="missing">Without a price</option>
-              <option value="priced">With a price</option>
+              <option value="all">{t('Any price')}</option>
+              <option value="missing">{t('Without a price')}</option>
+              <option value="priced">{t('With a price')}</option>
             </select>
             <button
               onClick={loadAll}
               disabled={loading}
               className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50"
             >
-              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> Refresh
+              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> {t('Refresh')}
             </button>
           </div>
         </div>
 
         {loading && productUnits.length === 0 ? (
-          <div className="py-16 text-center text-sm text-slate-400">Loading product units…</div>
+          <div className="py-16 text-center text-sm text-slate-400">{t('Loading product units…')}</div>
         ) : error ? (
           <div className="p-8 text-center">
             <p className="text-sm text-red-600">{error}</p>
             <button onClick={loadAll} className="mt-3 text-sm font-semibold text-blue-600">
-              Try again
+              {t('Try again')}
             </button>
           </div>
         ) : filtered.length === 0 ? (
           <div className="py-16 text-center">
             <Boxes size={40} className="mx-auto text-slate-300" />
-            <p className="mt-3 font-medium text-slate-600">No product units found</p>
-            <p className="mt-1 text-sm text-slate-400">Try another search or add a unit to a product.</p>
+            <p className="mt-3 font-medium text-slate-600">{t('No product units found')}</p>
+            <p className="mt-1 text-sm text-slate-400">{t('Try another search or add a unit to a product.')}</p>
           </div>
         ) : (
           <>
@@ -350,13 +352,13 @@ export default function ProductUnits() {
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50 text-xs text-slate-500">
-                    <th className="px-5 py-4">Product</th>
-                    <th className="px-5 py-4">Unit</th>
-                    <th className="px-5 py-4 text-center">Level</th>
-                    <th className="px-5 py-4 text-right">Factor</th>
-                    <th className="hidden px-5 py-4 lg:table-cell">Meaning</th>
-                    <th className="px-5 py-4 text-right">Selling price</th>
-                    <th className="px-5 py-4 text-right">Actions</th>
+                    <th className="px-5 py-4">{t('Product')}</th>
+                    <th className="px-5 py-4">{t('Unit')}</th>
+                    <th className="px-5 py-4 text-center">{t('Level')}</th>
+                    <th className="px-5 py-4 text-right">{t('Factor')}</th>
+                    <th className="hidden px-5 py-4 lg:table-cell">{t('Meaning')}</th>
+                    <th className="px-5 py-4 text-right">{t('Selling price')}</th>
+                    <th className="px-5 py-4 text-right">{t('Actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -375,11 +377,11 @@ export default function ProductUnits() {
                               {p.name_en}
                             </Link>
                           ) : (
-                            <span className="font-semibold text-slate-500">Product #{pu.product_id}</span>
+                            <span className="font-semibold text-slate-500">{t('Product #{id}', { id: pu.product_id })}</span>
                           )}
                           <p className="text-xs text-slate-500">
                             {p?.sku}
-                            {p && !p.is_active && <span className="ml-2 text-red-500">Inactive</span>}
+                            {p && !p.is_active && <span className="ml-2 text-red-500">{t('Inactive')}</span>}
                           </p>
                         </td>
                         <td className="px-5 py-3">
@@ -392,20 +394,20 @@ export default function ProductUnits() {
                               isBase ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-600'
                             }`}
                           >
-                            {isBase ? '1 · Base' : pu.level}
+                            {isBase ? t('1 · Base') : pu.level}
                           </span>
                         </td>
                         <td className="px-5 py-3 text-right font-medium text-slate-800">×{pu.factor}</td>
                         <td className="hidden px-5 py-3 text-slate-500 lg:table-cell">
                           {isBase
-                            ? 'Smallest unit — stock is counted in this'
-                            : `1 ${unitName(pu.unit_id)} = ${pu.factor} ${baseId ? unitName(baseId) : 'base units'}`}
+                            ? translate('Smallest unit — stock is counted in this')
+                            : `1 ${unitName(pu.unit_id)} = ${pu.factor} ${baseId ? unitName(baseId) : t('base units')}`}
                         </td>
                         <td className="whitespace-nowrap px-5 py-3 text-right">
                           <button
                             onClick={() => setPricing(pu)}
                             className="group inline-flex flex-col items-end rounded-lg px-2 py-1 hover:bg-blue-50"
-                            title="Set price"
+                            title={t('Set price')}
                           >
                             {price != null ? (
                               <>
@@ -427,7 +429,7 @@ export default function ProductUnits() {
                               </>
                             ) : (
                               <span className="flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700 group-hover:bg-amber-100">
-                                <DollarSign size={13} /> Set price
+                                <DollarSign size={13} /> {t('Set price')}
                               </span>
                             )}
                           </button>
@@ -437,16 +439,16 @@ export default function ProductUnits() {
                             <button
                               onClick={() => setForm(pu)}
                               className={`${iconButton} text-blue-600`}
-                              title="Edit"
-                              aria-label="Edit product unit"
+                              title={t('Edit')}
+                              aria-label={t('Edit product unit')}
                             >
                               <Edit size={17} />
                             </button>
                             <button
                               onClick={() => setDeleting(pu)}
                               className={`${iconButton} text-red-500`}
-                              title="Delete"
-                              aria-label="Delete product unit"
+                              title={t('Delete')}
+                              aria-label={t('Delete product unit')}
                             >
                               <Trash2 size={17} />
                             </button>
@@ -498,17 +500,19 @@ export default function ProductUnits() {
       {deleting && (
         <ConfirmDialog
           danger
-          title="Delete this product unit?"
+          title={t('Delete this product unit?')}
           message={
             <>
-              <b>{unitName(deleting.unit_id)}</b> will be removed from{' '}
-              <b>{productById.get(deleting.product_id)?.name_en ?? 'this product'}</b>.
+              {t('{unit} will be removed from {product}.', {
+                unit: unitName(deleting.unit_id),
+                product: productById.get(deleting.product_id)?.name_en ?? t('this product'),
+              })}
               {prices.has(deleting.id) && (
-                <> It has a price, so clear the price first (click the price, then “Clear price”).</>
+                <> {t('It has a price, so clear the price first (click the price, then “Clear price”).')}</>
               )}
             </>
           }
-          confirmLabel={working ? 'Deleting…' : 'Yes, delete'}
+          confirmLabel={working ? t('Deleting…') : t('Yes, delete')}
           onConfirm={runDelete}
           onCancel={() => !working && setDeleting(null)}
         />
@@ -567,6 +571,7 @@ function ProductUnitFormModal({
   onSave: (data: ProductUnitFormData, existing: ProductUnit | null) => Promise<void>
   onClose: () => void
 }) {
+  const t = useT()
   const [productId, setProductId] = useState(existing?.product_id ?? 0)
   const [productSearch, setProductSearch] = useState('')
   const [unitId, setUnitId] = useState(existing?.unit_id ?? 0)
@@ -632,7 +637,7 @@ function ProductUnitFormModal({
     const priceText = price.trim()
     const priceNum = priceText === '' ? null : Number(priceText)
     if (priceNum != null && (!Number.isFinite(priceNum) || priceNum < 0)) {
-      return setError('Price must be a number, 0 or more.')
+      return setError(translate('Price must be a number, 0 or more.'))
     }
     // Only send the price when it changed (new rows: only when typed)
     const priceChange = priceNum === currentPrice ? undefined : priceNum
@@ -644,7 +649,7 @@ function ProductUnitFormModal({
         existing
       )
     } catch (err) {
-      setError(apiError(err, 'Could not save the product unit.'))
+      setError(apiError(err, translate('Could not save the product unit.')))
     } finally {
       setSaving(false)
     }
@@ -659,13 +664,13 @@ function ProductUnitFormModal({
       <div className="flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-white shadow-xl sm:max-w-lg sm:rounded-2xl">
         <div className="flex items-center justify-between border-b border-slate-100 p-5">
           <h2 className="text-xl font-semibold text-slate-800">
-            {existing ? 'Edit Product Unit' : 'Add Product Unit'}
+            {existing ? t('Edit Product Unit') : t('Add Product Unit')}
           </h2>
           <button
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             <X size={20} />
           </button>
@@ -676,7 +681,7 @@ function ProductUnitFormModal({
             {/* Product */}
             <div>
               <label className={labelClass}>
-                Product <span className="text-red-500">*</span>
+                {t('Product')} <span className="text-red-500">*</span>
               </label>
               {existing ? (
                 <input value={product ? `${product.name_en} (${product.sku})` : ''} disabled className={inputClass} />
@@ -685,7 +690,7 @@ function ProductUnitFormModal({
                   <input
                     value={productSearch}
                     onChange={(e) => setProductSearch(e.target.value)}
-                    placeholder="Type to filter products…"
+                    placeholder={t('Type to filter products…')}
                     disabled={saving}
                     className={`${inputClass} mb-2`}
                     autoFocus
@@ -696,7 +701,7 @@ function ProductUnitFormModal({
                     disabled={saving}
                     className={inputClass}
                   >
-                    <option value={0}>— Choose a product ({productOptions.length}) —</option>
+                    <option value={0}>{t('— Choose a product ({n}) —', { n: productOptions.length })}</option>
                     {productOptions.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name_en} · {p.sku}
@@ -712,13 +717,13 @@ function ProductUnitFormModal({
             {product && (
               <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
                 <p>
-                  Base unit: <b>{unitName(product.base_unit_id)}</b>
+                  {t('Base unit:')} <b>{unitName(product.base_unit_id)}</b>
                 </p>
                 <p className="mt-1">
-                  {existing ? 'Other units: ' : 'Already has: '}
+                  {existing ? t('Other units:') : t('Already has:')}{' '}
                   {siblings.length
                     ? siblings.map((pu) => `L${pu.level} ${unitName(pu.unit_id)} ×${pu.factor}`).join(', ')
-                    : 'none'}
+                    : t('none')}
                 </p>
               </div>
             )}
@@ -726,7 +731,7 @@ function ProductUnitFormModal({
             {/* Unit */}
             <div>
               <label className={labelClass}>
-                Unit <span className="text-red-500">*</span>
+                {t('Unit')} <span className="text-red-500">*</span>
               </label>
               <select
                 value={unitId}
@@ -734,7 +739,7 @@ function ProductUnitFormModal({
                 disabled={saving || !!existing}
                 className={inputClass}
               >
-                <option value={0}>— Choose a unit —</option>
+                <option value={0}>{t('— Choose a unit —')}</option>
                 {units.map((u) => (
                   <option key={u.id} value={u.id} disabled={!existing && usedUnitIds.has(u.id)}>
                     {u.name_en} · {u.name_km}
@@ -744,7 +749,7 @@ function ProductUnitFormModal({
               </select>
               {existing && (
                 <p className="mt-1 text-xs text-slate-400">
-                  The unit can't be changed. Delete this row and add a new one instead.
+                  {t("The unit can't be changed. Delete this row and add a new one instead.")}
                 </p>
               )}
             </div>
@@ -752,7 +757,7 @@ function ProductUnitFormModal({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className={labelClass}>
-                  Level <span className="text-red-500">*</span>
+                  {t('Level')} <span className="text-red-500">*</span>
                 </label>
                 <input
                   value={level}
@@ -763,11 +768,11 @@ function ProductUnitFormModal({
                   disabled={saving}
                   className={inputClass}
                 />
-                <p className="mt-1 text-xs text-slate-400">1 = base (smallest), 2, 3… = bigger packs</p>
+                <p className="mt-1 text-xs text-slate-400">{t('1 = base (smallest), 2, 3… = bigger packs')}</p>
               </div>
               <div>
                 <label className={labelClass}>
-                  Factor <span className="text-red-500">*</span>
+                  {t('Factor')} <span className="text-red-500">*</span>
                 </label>
                 <input
                   value={factor}
@@ -781,7 +786,7 @@ function ProductUnitFormModal({
                 <p className="mt-1 text-xs text-slate-400">
                   {product && unitId && Number(factor) > 0
                     ? `1 ${unitName(unitId)} = ${factor} ${unitName(product.base_unit_id)}`
-                    : 'Base units inside one of this unit'}
+                    : translate('Base units inside one of this unit')}
                 </p>
               </div>
             </div>
@@ -804,14 +809,14 @@ function ProductUnitFormModal({
               disabled={saving}
               className="flex-1 rounded-lg border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
-              Cancel
+              {t('Cancel')}
             </button>
             <button
               type="submit"
               disabled={saving}
               className="flex-1 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
             >
-              {saving ? 'Saving…' : existing ? 'Save Changes' : 'Add Product Unit'}
+              {saving ? t('Saving…') : existing ? t('Save Changes') : t('Add Product Unit')}
             </button>
           </div>
         </form>
@@ -837,13 +842,14 @@ function PriceField({
   optional?: boolean
   autoFocus?: boolean
 }) {
+  const t = useT()
   const price = value.trim() === '' ? null : Number(value)
   const margin = price != null && Number.isFinite(price) ? marginPercent(price, cost) : null
 
   return (
     <div>
       <label className="mb-1 block text-sm font-medium text-slate-700">
-        Selling price ($){optional && <span className="font-normal text-slate-400"> — optional</span>}
+        {t('Selling price ($)')}{optional && <span className="font-normal text-slate-400"> — {t('optional')}</span>}
       </label>
       <input
         value={value}
@@ -851,20 +857,20 @@ function PriceField({
         type="number"
         min={0}
         step="0.01"
-        placeholder={optional ? 'Leave empty for no price' : '0.00'}
+        placeholder={optional ? t('Leave empty for no price') : '0.00'}
         disabled={disabled}
         autoFocus={autoFocus}
         className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100"
       />
       <p className="mt-1 text-xs text-slate-400">
-        {cost != null && <>Cost {formatUsd(cost)}</>}
+        {cost != null && <>{t('Cost')} {formatUsd(cost)}</>}
         {margin != null && (
           <span className={margin < 0 ? 'text-red-500' : 'text-emerald-600'}>
             {' '}
-            · profit {formatUsd(price! - cost!)} ({margin.toFixed(1)}%)
+            · {t('profit')} {formatUsd(price! - cost!)} ({margin.toFixed(1)}%)
           </span>
         )}
-        {margin != null && margin < 0 && <span className="text-red-500"> — below cost!</span>}
+        {margin != null && margin < 0 && <span className="text-red-500"> — {t('below cost!')}</span>}
       </p>
     </div>
   )
@@ -885,6 +891,7 @@ function PriceModal({
   onSave: (price: number | null) => Promise<void>
   onClose: () => void
 }) {
+  const t = useT()
   const [value, setValue] = useState(currentPrice != null ? String(currentPrice) : '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -903,7 +910,7 @@ function PriceModal({
     try {
       await onSave(price)
     } catch (err) {
-      setError(apiError(err, 'Could not save the price.'))
+      setError(apiError(err, translate('Could not save the price.')))
       setSaving(false)
     }
   }
@@ -912,7 +919,7 @@ function PriceModal({
     e.preventDefault()
     const price = Number(value)
     if (value.trim() === '' || !Number.isFinite(price) || price < 0) {
-      setError('Enter a price of 0 or more.')
+      setError(translate('Enter a price of 0 or more.'))
       return
     }
     save(Math.round(price * 10000) / 10000)
@@ -923,9 +930,9 @@ function PriceModal({
       <div className="w-full rounded-t-2xl bg-white shadow-xl sm:max-w-sm sm:rounded-2xl">
         <div className="flex items-start justify-between border-b border-slate-100 p-5">
           <div>
-            <h2 className="text-xl font-semibold text-slate-800">Set Price</h2>
+            <h2 className="text-xl font-semibold text-slate-800">{t('Set Price')}</h2>
             <p className="mt-0.5 text-sm text-slate-500">
-              {product?.name_en ?? `Product #${productUnit.product_id}`} · per {unitLabel}
+              {product?.name_en ?? t('Product #{id}', { id: productUnit.product_id })} · {t('per {unit}', { unit: unitLabel })}
               {productUnit.factor > 1 && ` (×${productUnit.factor})`}
             </p>
           </div>
@@ -933,7 +940,7 @@ function PriceModal({
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             <X size={20} />
           </button>
@@ -959,7 +966,7 @@ function PriceModal({
                 disabled={saving}
                 className="rounded-lg border border-red-200 px-3 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50"
               >
-                Clear price
+                {t('Clear price')}
               </button>
             )}
             <button
@@ -968,14 +975,14 @@ function PriceModal({
               disabled={saving}
               className="flex-1 rounded-lg border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
-              Cancel
+              {t('Cancel')}
             </button>
             <button
               type="submit"
               disabled={saving}
               className="flex-1 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
             >
-              {saving ? 'Saving…' : 'Save'}
+              {saving ? t('Saving…') : t('Save')}
             </button>
           </div>
         </form>

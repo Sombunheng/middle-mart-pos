@@ -4,6 +4,7 @@ import { QRCodeSVG } from 'qrcode.react'
 
 import type { Customer } from '../../types/customer'
 import { useShop } from '../../stores/shopSettings'
+import { useT } from '../../i18n'
 
 interface LocationQrModalProps {
   customer: Customer & { map_url: string }
@@ -31,6 +32,7 @@ function LocationCard({ customer, qrSize }: { customer: Customer & { map_url: st
 }
 
 export default function LocationQrModal({ customer, onClose }: LocationQrModalProps) {
+  const t = useT()
   const print = () => {
     const style = document.createElement('style')
     style.textContent = '@page { size: 80mm auto; margin: 6mm; }'
@@ -43,12 +45,12 @@ export default function LocationQrModal({ customer, onClose }: LocationQrModalPr
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
       <div
         role="dialog"
-        aria-label={`Home location QR for ${customer.name}`}
+        aria-label={t('Home location QR for {name}', { name: customer.name })}
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-sm rounded-2xl bg-white shadow-xl"
       >
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-          <h2 className="font-bold text-slate-900">Home location QR</h2>
+          <h2 className="font-bold text-slate-900">{t('Home location QR')}</h2>
           <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100" aria-label="Close">
             <X size={20} />
           </button>
@@ -65,13 +67,13 @@ export default function LocationQrModal({ customer, onClose }: LocationQrModalPr
             rel="noopener noreferrer"
             className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
-            <ExternalLink size={16} /> Open map
+            <ExternalLink size={16} /> {t('Open map')}
           </a>
           <button
             onClick={print}
             className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
           >
-            <Printer size={16} /> Print
+            <Printer size={16} /> {t('Print')}
           </button>
         </div>
       </div>

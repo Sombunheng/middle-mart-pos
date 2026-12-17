@@ -15,6 +15,7 @@ import type {
 } from '../types/report'
 import { downloadCsv } from '../utils/csv'
 import { formatKhr, formatUsd } from '../utils/money'
+import { dateLocale, translate, useT } from '../i18n'
 
 // Same chart colors as the dashboard
 const SERIES = '#257de0'
@@ -77,24 +78,25 @@ function presetRange(id: PresetId): { start: string; end: string } {
 }
 
 function shortDate(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })
 }
 
 function longDate(iso: string | null): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  return new Date(iso).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 // ---------------- Page ----------------
 
 export default function Reports() {
+  const t = useT()
   const [tab, setTab] = useState<Tab>('sales')
   const [preset, setPreset] = useState<PresetId | null>('30d')
   const [range, setRange] = useState(() => presetRange('30d'))
   const [reloadKey, setReloadKey] = useState(0)
 
-  const dated = TABS.find((t) => t.id === tab)!.dated
-  const rangeError = range.start && range.end && range.end < range.start ? 'The end date is before the start date.' : ''
+  const dated = TABS.find((x) => x.id === tab)!.dated
+  const rangeError = range.start && range.end && range.end < range.start ? translate('The end date is before the start date.') : ''
 
   const pickPreset = (id: PresetId) => {
     setPreset(id)
@@ -105,30 +107,30 @@ export default function Reports() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Reports</h1>
-          <p className="mt-1 text-sm text-slate-500">Sales, products, stock and customer debt</p>
+          <h1 className="text-2xl font-bold text-slate-900">{t('Reports')}</h1>
+          <p className="mt-1 text-sm text-slate-500">{t('Sales, products, stock and customer debt')}</p>
         </div>
         <button
           onClick={() => setReloadKey((k) => k + 1)}
           className="flex items-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-600 hover:bg-slate-50 sm:self-auto"
         >
-          <RefreshCw size={16} /> Refresh
+          <RefreshCw size={16} /> {t('Refresh')}
         </button>
       </div>
 
       {/* Tabs */}
       <div className="flex gap-1 overflow-x-auto border-b border-slate-200" role="tablist">
-        {TABS.map((t) => (
+        {TABS.map((tb) => (
           <button
-            key={t.id}
+            key={tb.id}
             role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
+            aria-selected={tab === tb.id}
+            onClick={() => setTab(tb.id)}
             className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold ${
-              tab === t.id ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-700'
+              tab === tb.id ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
           >
-            {t.label}
+            {t(tb.label)}
           </button>
         ))}
       </div>
@@ -146,7 +148,7 @@ export default function Reports() {
                   preset === p.id ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
-                {p.label}
+                {t(p.label)}
               </button>
             ))}
           </div>
@@ -159,10 +161,10 @@ export default function Reports() {
                 setPreset(null)
                 setRange((r) => ({ ...r, start: e.target.value }))
               }}
-              aria-label="From"
+              aria-label={t('From')}
               className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 outline-none focus:border-blue-500"
             />
-            <span>to</span>
+            <span>{t('to')}</span>
             <input
               type="date"
               value={range.end}
@@ -171,14 +173,14 @@ export default function Reports() {
                 setPreset(null)
                 setRange((r) => ({ ...r, end: e.target.value }))
               }}
-              aria-label="To"
+              aria-label={t('To')}
               className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 outline-none focus:border-blue-500"
             />
           </div>
           {rangeError && <p className="text-sm text-red-600">{rangeError}</p>}
         </div>
       ) : (
-        <p className="text-sm text-slate-500">Current figures, as of now</p>
+        <p className="text-sm text-slate-500">{t('Current figures, as of now')}</p>
       )}
 
       {tab === 'sales' && <SalesTab start={range.start} end={range.end} reloadKey={reloadKey} skip={!!rangeError} />}
@@ -213,8 +215,8 @@ function useReport<T>(fetcher: () => Promise<T>, deps: unknown[], skip = false) 
           !cancelled &&
           setError(
             err?.response?.status === 403
-              ? 'Reports are only for admins and managers.'
-              : apiError(err, 'Failed to load the report.')
+              ? translate('Reports are only for admins and managers.')
+              : apiError(err, translate('Failed to load the report.'))
           )
       )
       .finally(() => !cancelled && setLoading(false))
@@ -251,17 +253,17 @@ function ReportFrame({
 function Tiles({ tiles }: { tiles: { label: string; value: string; note?: string; tone?: 'bad' | 'warn' }[] }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-      {tiles.map((t) => (
-        <div key={t.label} className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-          <p className="text-xs text-slate-500 sm:text-sm">{t.label}</p>
+      {tiles.map((tile) => (
+        <div key={tile.label} className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+          <p className="text-xs text-slate-500 sm:text-sm">{translate(tile.label)}</p>
           <p
             className={`mt-1 text-xl font-bold sm:text-2xl ${
-              t.tone === 'bad' ? 'text-red-600' : t.tone === 'warn' ? 'text-amber-700' : 'text-slate-900'
+              tile.tone === 'bad' ? 'text-red-600' : tile.tone === 'warn' ? 'text-amber-700' : 'text-slate-900'
             }`}
           >
-            {t.value}
+            {tile.value}
           </p>
-          {t.note && <p className="mt-1 text-xs text-slate-400">{t.note}</p>}
+          {tile.note && <p className="mt-1 text-xs text-slate-400">{translate(tile.note)}</p>}
         </div>
       ))}
     </div>
@@ -317,6 +319,7 @@ const TD = 'px-4 py-2'
 // ---------------- Sales ----------------
 
 function SalesTab({ start, end, reloadKey, skip }: { start: string; end: string; reloadKey: number; skip: boolean }) {
+  const t = useT()
   const { data, loading, error } = useReport<SalesReport>(
     () => reportService.sales(start, end),
     [start, end, reloadKey],
@@ -331,12 +334,12 @@ function SalesTab({ start, end, reloadKey, skip }: { start: string; end: string;
         <>
           <Tiles
             tiles={[
-              { label: 'Sales', value: formatUsd(s.revenue_usd), note: `${s.invoices} invoices` },
+              { label: 'Sales', value: formatUsd(s.revenue_usd), note: translate('{n} invoices', { n: s.invoices }) },
               { label: 'Average sale', value: formatUsd(s.avg_sale_usd) },
               {
                 label: 'Profit (est.)',
                 value: formatUsd(s.profit_usd),
-                note: `Cost ${formatUsd(s.cost_usd)} at current cost prices`,
+                note: translate('Cost {amount} at current cost prices', { amount: formatUsd(s.cost_usd) }),
                 tone: Number(s.profit_usd) < 0 ? 'bad' : undefined,
               },
               { label: 'Discounts given', value: formatUsd(s.discount_usd) },
@@ -356,8 +359,8 @@ function SalesTab({ start, end, reloadKey, skip }: { start: string; end: string;
           />
 
           <Card
-            title="Sales per day"
-            subtitle="Completed sales, USD"
+            title={t('Sales per day')}
+            subtitle={t('Completed sales, USD')}
             action={
               <CsvButton
                 onClick={() =>
@@ -399,7 +402,7 @@ function SalesTab({ start, end, reloadKey, skip }: { start: string; end: string;
                     width={56}
                   />
                   <Tooltip cursor={{ fill: '#f1f5f9' }} content={<DayTooltip />} />
-                  <Bar dataKey="revenue" name="Sales" fill={SERIES} radius={[4, 4, 0, 0]} maxBarSize={40} />
+                  <Bar dataKey="revenue" name={t('Sales')} fill={SERIES} radius={[4, 4, 0, 0]} maxBarSize={40} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -407,8 +410,8 @@ function SalesTab({ start, end, reloadKey, skip }: { start: string; end: string;
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Card
-              title="Money received"
-              subtitle="By payment method and currency, incl. debt repayments"
+              title={t('Money received')}
+              subtitle={t('By payment method and currency, incl. debt repayments')}
               action={
                 <CsvButton
                   disabled={!data.payments.length}
@@ -423,22 +426,22 @@ function SalesTab({ start, end, reloadKey, skip }: { start: string; end: string;
               }
             >
               {data.payments.length === 0 ? (
-                <Empty>No payments in this period.</Empty>
+                <Empty>{t('No payments in this period.')}</Empty>
               ) : (
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-slate-50 text-left text-xs text-slate-500">
-                      <th className={TH}>Method</th>
-                      <th className={`${TH} text-right`}>Payments</th>
-                      <th className={`${TH} text-right`}>Amount</th>
-                      <th className={`${TH} text-right`}>In USD</th>
+                      <th className={TH}>{t('Method')}</th>
+                      <th className={`${TH} text-right`}>{t('Payments')}</th>
+                      <th className={`${TH} text-right`}>{t('Amount')}</th>
+                      <th className={`${TH} text-right`}>{t('In USD')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.payments.map((p) => (
                       <tr key={`${p.method}-${p.currency}`} className="border-t border-slate-50">
                         <td className={`${TD} text-slate-800`}>
-                          {METHOD_LABEL[p.method] ?? p.method}{' '}
+                          {t(METHOD_LABEL[p.method] ?? p.method)}{' '}
                           <span className="text-xs text-slate-400">{p.currency}</span>
                         </td>
                         <td className={`${TD} text-right text-slate-600`}>{p.count}</td>
@@ -449,7 +452,7 @@ function SalesTab({ start, end, reloadKey, skip }: { start: string; end: string;
                       </tr>
                     ))}
                     <tr className="border-t border-slate-200 font-semibold">
-                      <td className={TD}>Total</td>
+                      <td className={TD}>{t('Total')}</td>
                       <td className={`${TD} text-right`}>{data.payments.reduce((n, p) => n + p.count, 0)}</td>
                       <td />
                       <td className={`${TD} text-right`}>
@@ -461,16 +464,16 @@ function SalesTab({ start, end, reloadKey, skip }: { start: string; end: string;
               )}
             </Card>
 
-            <Card title="Sales by cashier" subtitle="Completed sales">
+            <Card title={t('Sales by cashier')} subtitle={t('Completed sales')}>
               {data.by_cashier.length === 0 ? (
-                <Empty>No sales in this period.</Empty>
+                <Empty>{t('No sales in this period.')}</Empty>
               ) : (
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-slate-50 text-left text-xs text-slate-500">
-                      <th className={TH}>Cashier</th>
-                      <th className={`${TH} text-right`}>Invoices</th>
-                      <th className={`${TH} text-right`}>Sales</th>
+                      <th className={TH}>{t('Cashier')}</th>
+                      <th className={`${TH} text-right`}>{t('Invoices')}</th>
+                      <th className={`${TH} text-right`}>{t('Sales')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -488,8 +491,8 @@ function SalesTab({ start, end, reloadKey, skip }: { start: string; end: string;
           </div>
 
           <Card
-            title="Sales by category"
-            subtitle="Item totals before invoice discounts · profit at current cost prices"
+            title={t('Sales by category')}
+            subtitle={t('Item totals before invoice discounts · profit at current cost prices')}
             action={
               <CsvButton
                 disabled={!data.by_category.length}
@@ -504,17 +507,17 @@ function SalesTab({ start, end, reloadKey, skip }: { start: string; end: string;
             }
           >
             {data.by_category.length === 0 ? (
-              <Empty>No sales in this period.</Empty>
+              <Empty>{t('No sales in this period.')}</Empty>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-slate-50 text-left text-xs text-slate-500">
-                      <th className={TH}>Category</th>
-                      <th className={`${TH} text-right`}>Qty</th>
-                      <th className={`${TH} text-right`}>Sales</th>
-                      <th className={`${TH} text-right`}>Share</th>
-                      <th className={`${TH} text-right`}>Profit (est.)</th>
+                      <th className={TH}>{t('Category')}</th>
+                      <th className={`${TH} text-right`}>{t('Qty')}</th>
+                      <th className={`${TH} text-right`}>{t('Sales')}</th>
+                      <th className={`${TH} text-right`}>{t('Share')}</th>
+                      <th className={`${TH} text-right`}>{t('Profit (est.)')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -568,13 +571,13 @@ function DayTooltip({ active, payload }: DayTooltipProps) {
       <p className="mb-1 font-semibold text-slate-800">{p.label}</p>
       <p className="flex items-center gap-2 text-slate-600">
         <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: SERIES }} />
-        Sales <b className="ml-auto pl-3 text-slate-900">{formatUsd(p.revenue)}</b>
+        {translate('Sales')} <b className="ml-auto pl-3 text-slate-900">{formatUsd(p.revenue)}</b>
       </p>
       <p className="mt-0.5 flex text-slate-500">
-        Invoices <span className="ml-auto pl-3 text-slate-700">{p.invoices}</span>
+        {translate('Invoices')} <span className="ml-auto pl-3 text-slate-700">{p.invoices}</span>
       </p>
       <p className="mt-0.5 flex text-slate-500">
-        Profit (est.)
+        {translate('Profit (est.)')}
         <span className={`ml-auto pl-3 ${p.profit < 0 ? 'text-red-600' : 'text-slate-700'}`}>{formatUsd(p.profit)}</span>
       </p>
     </div>
@@ -586,6 +589,7 @@ function DayTooltip({ active, payload }: DayTooltipProps) {
 type ProductSort = 'name_en' | 'qty_base' | 'revenue_usd' | 'profit_usd' | 'margin_pct'
 
 function ProductsTab({ start, end, reloadKey, skip }: { start: string; end: string; reloadKey: number; skip: boolean }) {
+  const t = useT()
   const { data, loading, error } = useReport<ProductsReport>(
     () => reportService.products(start, end),
     [start, end, reloadKey],
@@ -626,7 +630,7 @@ function ProductsTab({ start, end, reloadKey, skip }: { start: string; end: stri
         onClick={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== 'name_en' }))}
         className={`inline-flex items-center gap-1 hover:text-slate-800 ${sort.key === key ? 'text-slate-800' : ''}`}
       >
-        {label}
+        {t(label)}
         {sort.key === key && (sort.desc ? <ArrowDown size={12} /> : <ArrowUp size={12} />)}
       </button>
     </th>
@@ -645,8 +649,8 @@ function ProductsTab({ start, end, reloadKey, skip }: { start: string; end: stri
             ]}
           />
           <Card
-            title="Products sold"
-            subtitle="Quantities in base units · cost and profit at current cost prices"
+            title={t('Products sold')}
+            subtitle={t('Quantities in base units · cost and profit at current cost prices')}
             action={
               <CsvButton
                 disabled={!items.length}
@@ -666,23 +670,23 @@ function ProductsTab({ start, end, reloadKey, skip }: { start: string; end: stri
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search product, SKU or category"
+                  placeholder={t('Search product, SKU or category')}
                   className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500"
                 />
               </label>
             </div>
             {items.length === 0 ? (
-              <Empty>{data.items.length ? 'No products match your search.' : 'No sales in this period.'}</Empty>
+              <Empty>{data.items.length ? translate('No products match your search.') : translate('No sales in this period.')}</Empty>
             ) : (
               <div className="max-h-[60vh] overflow-auto">
                 <table className="w-full text-sm">
                   <thead className="sticky top-0 bg-slate-50">
                     <tr className="text-left text-xs text-slate-500">
                       {header('name_en', 'Product', false)}
-                      <th className={`${TH} hidden md:table-cell`}>Category</th>
+                      <th className={`${TH} hidden md:table-cell`}>{t('Category')}</th>
                       {header('qty_base', 'Qty')}
                       {header('revenue_usd', 'Sales')}
-                      <th className={`${TH} hidden text-right lg:table-cell`}>Cost</th>
+                      <th className={`${TH} hidden text-right lg:table-cell`}>{t('Cost')}</th>
                       {header('profit_usd', 'Profit')}
                       {header('margin_pct', 'Margin')}
                     </tr>
@@ -713,7 +717,7 @@ function ProductsTab({ start, end, reloadKey, skip }: { start: string; end: stri
                   </tbody>
                   <tfoot className="sticky bottom-0 bg-white">
                     <tr className="border-t border-slate-200 font-semibold text-slate-800">
-                      <td className={TD}>Total ({items.length})</td>
+                      <td className={TD}>{t('Total ({n})', { n: items.length })}</td>
                       <td className="hidden md:table-cell" />
                       <td />
                       <td className={`${TD} text-right`}>{formatUsd(totals.rev)}</td>
@@ -743,6 +747,7 @@ const STOCK_BADGE: Record<StockStatus, string> = {
 }
 
 function StockTab({ reloadKey }: { reloadKey: number }) {
+  const t = useT()
   const { data, loading, error } = useReport<StockReport>(() => reportService.stock(), [reloadKey])
   const [filter, setFilter] = useState<'all' | 'attention'>('all')
   const [query, setQuery] = useState('')
@@ -778,8 +783,8 @@ function StockTab({ reloadKey }: { reloadKey: number }) {
             ]}
           />
           <Card
-            title="Stock on hand"
-            subtitle="Active flavors · quantities in base units"
+            title={t('Stock on hand')}
+            subtitle={t('Active flavors · quantities in base units')}
             action={
               <CsvButton
                 disabled={!items.length}
@@ -799,7 +804,7 @@ function StockTab({ reloadKey }: { reloadKey: number }) {
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search product, flavor, SKU or category"
+                  placeholder={t('Search product, flavor, SKU or category')}
                   className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500"
                 />
               </label>
@@ -807,7 +812,7 @@ function StockTab({ reloadKey }: { reloadKey: number }) {
                 {(
                   [
                     ['all', 'All'],
-                    ['attention', `Low & out (${data.summary.low_count + data.summary.out_count})`],
+                    ['attention', t('Low & out ({n})', { n: data.summary.low_count + data.summary.out_count })],
                   ] as const
                 ).map(([id, label]) => (
                   <button
@@ -818,25 +823,25 @@ function StockTab({ reloadKey }: { reloadKey: number }) {
                       filter === id ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500'
                     }`}
                   >
-                    {label}
+                    {t(label)}
                   </button>
                 ))}
               </div>
             </div>
             {items.length === 0 ? (
-              <Empty>{filter === 'attention' && !query ? 'All stock is above minimum. 👍' : 'Nothing matches.'}</Empty>
+              <Empty>{filter === 'attention' && !query ? translate('All stock is above minimum. 👍') : translate('Nothing matches.')}</Empty>
             ) : (
               <div className="max-h-[60vh] overflow-auto">
                 <table className="w-full text-sm">
                   <thead className="sticky top-0 bg-slate-50">
                     <tr className="text-left text-xs text-slate-500">
-                      <th className={TH}>Product</th>
-                      <th className={`${TH} hidden md:table-cell`}>Category</th>
-                      <th className={`${TH} text-right`}>Stock</th>
-                      <th className={`${TH} hidden text-right sm:table-cell`}>Min</th>
-                      <th className={`${TH} hidden text-right lg:table-cell`}>Cost</th>
-                      <th className={`${TH} text-right`}>Value</th>
-                      <th className={TH}>Status</th>
+                      <th className={TH}>{t('Product')}</th>
+                      <th className={`${TH} hidden md:table-cell`}>{t('Category')}</th>
+                      <th className={`${TH} text-right`}>{t('Stock')}</th>
+                      <th className={`${TH} hidden text-right sm:table-cell`}>{t('Min')}</th>
+                      <th className={`${TH} hidden text-right lg:table-cell`}>{t('Cost')}</th>
+                      <th className={`${TH} text-right`}>{t('Value')}</th>
+                      <th className={TH}>{t('Status')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -857,7 +862,7 @@ function StockTab({ reloadKey }: { reloadKey: number }) {
                         <td className={`${TD} text-right text-slate-600`}>{formatUsd(i.value_usd)}</td>
                         <td className={TD}>
                           <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${STOCK_BADGE[i.status]}`}>
-                            {i.status === 'ok' ? 'OK' : i.status === 'low' ? 'Low' : 'Out'}
+                            {i.status === 'ok' ? t('OK') : i.status === 'low' ? t('Low') : t('Out')}
                           </span>
                         </td>
                       </tr>
@@ -876,6 +881,7 @@ function StockTab({ reloadKey }: { reloadKey: number }) {
 // ---------------- Customer debt ----------------
 
 function DebtsTab({ reloadKey }: { reloadKey: number }) {
+  const t = useT()
   const { data, loading, error } = useReport<DebtsReport>(() => reportService.debts(), [reloadKey])
 
   return (
@@ -894,8 +900,8 @@ function DebtsTab({ reloadKey }: { reloadKey: number }) {
             ]}
           />
           <Card
-            title="Who owes money"
-            subtitle="Largest balance first"
+            title={t('Who owes money')}
+            subtitle={t('Largest balance first')}
             action={
               <CsvButton
                 disabled={!data.items.length}
@@ -918,17 +924,17 @@ function DebtsTab({ reloadKey }: { reloadKey: number }) {
             }
           >
             {data.items.length === 0 ? (
-              <Empty>No customer owes money. 👍</Empty>
+              <Empty>{t('No customer owes money. 👍')}</Empty>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-slate-50 text-left text-xs text-slate-500">
-                      <th className={TH}>Customer</th>
-                      <th className={`${TH} text-right`}>Balance</th>
-                      <th className={`${TH} hidden text-right sm:table-cell`}>Credit limit</th>
-                      <th className={`${TH} hidden md:table-cell`}>Last credit sale</th>
-                      <th className={`${TH} hidden md:table-cell`}>Last repayment</th>
+                      <th className={TH}>{t('Customer')}</th>
+                      <th className={`${TH} text-right`}>{t('Balance')}</th>
+                      <th className={`${TH} hidden text-right sm:table-cell`}>{t('Credit limit')}</th>
+                      <th className={`${TH} hidden md:table-cell`}>{t('Last credit sale')}</th>
+                      <th className={`${TH} hidden md:table-cell`}>{t('Last repayment')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -945,12 +951,12 @@ function DebtsTab({ reloadKey }: { reloadKey: number }) {
                         </td>
                         <td className={`${TD} text-right font-semibold ${d.over_limit ? 'text-red-600' : 'text-slate-800'}`}>
                           <span className="inline-flex items-center gap-1">
-                            {d.over_limit && <AlertTriangle size={14} aria-label="Over credit limit" />}
+                            {d.over_limit && <AlertTriangle size={14} aria-label={t('Over credit limit')} />}
                             {formatUsd(d.balance_usd)}
                           </span>
                         </td>
                         <td className={`${TD} hidden text-right text-slate-500 sm:table-cell`}>
-                          {Number(d.credit_limit_usd) ? formatUsd(d.credit_limit_usd) : 'Not set'}
+                          {Number(d.credit_limit_usd) ? formatUsd(d.credit_limit_usd) : translate('Not set')}
                         </td>
                         <td className={`${TD} hidden text-slate-500 md:table-cell`}>{longDate(d.last_credit_at)}</td>
                         <td className={`${TD} hidden text-slate-500 md:table-cell`}>{longDate(d.last_repayment_at)}</td>

@@ -10,6 +10,7 @@ import type {
 } from '../../types/pos'
 import { useShop } from '../../stores/shopSettings'
 import { formatKhr, formatUsd, khrTotal, round2 } from '../../utils/money'
+import { useT } from '../../i18n'
 
 interface PaymentModalProps {
   totalUsd: number
@@ -26,6 +27,9 @@ interface PaymentModalProps {
     saleType: SaleType
   ) => void
   onClose: () => void
+  // Editing an invoice: money already paid on the old invoice counts here
+  alreadyPaidUsd?: number
+  editingInvoice?: string
 }
 
 const DIGITAL_METHODS: { value: Exclude<PaymentMethod, 'cash'>; label: string }[] = [
@@ -48,7 +52,10 @@ export default function PaymentModal({
   error,
   onConfirm,
   onClose,
+  alreadyPaidUsd = 0,
+  editingInvoice,
 }: PaymentModalProps) {
+  const t = useT()
   const [cashUsd, setCashUsd] = useState('')
   const [cashKhr, setCashKhr] = useState('')
   const [digitalMethod, setDigitalMethod] = useState<Exclude<PaymentMethod, 'cash'>>('aba')
@@ -64,8 +71,10 @@ export default function PaymentModal({
     usdInput.current?.focus()
   }, [])
 
+  // Still to pay after what was paid earlier on an edited invoice
+  const dueUsd = round2(Math.max(totalUsd - alreadyPaidUsd, 0))
   // Riel total, rounded up to the nearest 100 riel
-  const totalKhr = khrTotal(totalUsd, buyRate)
+  const totalKhr = khrTotal(dueUsd, buyRate)
 
   const toUsd = (amount: number, currency: Currency) =>
     currency === 'USD' ? round2(amount) : round2(amount / buyRate)
@@ -78,21 +87,21 @@ export default function PaymentModal({
 
     const cashTotal = round2(toUsd(usd, 'USD') + toUsd(khr, 'KHR'))
     const digitalTotal = toUsd(digital, digitalCurrency)
-    const received = round2(cashTotal + digitalTotal)
+    const received = round2(cashTotal + digitalTotal + alreadyPaidUsd)
     const paid = Math.min(received, totalUsd)
     const debt = round2(totalUsd - paid)
     const changeUsd = round2(Math.max(received - totalUsd, 0))
     const changeKhr = Math.round(changeUsd * sellRate)
 
     let problem = ''
-    if (digitalTotal > totalUsd) problem = 'Digital payment cannot be more than the total.'
-    else if (changeUsd > cashTotal) problem = 'Not enough cash to give change.'
+    if (digitalTotal > dueUsd) problem = t('Digital payment cannot be more than the total.')
+    else if (changeUsd > round2(cashTotal + alreadyPaidUsd)) problem = t('Not enough cash to give change.')
     else if (debt > 0 && customerId == null)
-      problem = 'Select a customer to sell the unpaid amount on credit.'
+      problem = t('Select a customer to sell the unpaid amount on credit.')
 
     return { received, debt, changeUsd, changeKhr, problem }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cashUsd, cashKhr, digitalAmount, digitalCurrency, totalUsd, buyRate, sellRate, customerId])
+  }, [cashUsd, cashKhr, digitalAmount, digitalCurrency, totalUsd, buyRate, sellRate, customerId, alreadyPaidUsd])
 
   // Big sales and credit sales get the A5 invoice unless the cashier changes it
   const autoSaleType: SaleType =
@@ -135,8 +144,17 @@ export default function PaymentModal({
         {/* Header with totals */}
         <div className="flex items-start justify-between border-b border-slate-100 p-5">
           <div>
-            <p className="text-sm text-slate-500">Total to pay</p>
-            <p className="text-3xl font-bold text-slate-900">{formatUsd(totalUsd)}</p>
+            {alreadyPaidUsd > 0 && (
+              <p className="mb-1 text-xs text-amber-700">
+                {t('Editing {invoice}: new total {total} − already paid {paid}', {
+                  total: formatUsd(totalUsd),
+                  invoice: editingInvoice ?? '',
+                  paid: formatUsd(alreadyPaidUsd),
+                })}
+              </p>
+            )}
+            <p className="text-sm text-slate-500">{t('Total to pay')}</p>
+            <p className="text-3xl font-bold text-slate-900">{formatUsd(dueUsd)}</p>
             <p className="text-lg font-semibold text-slate-500">{formatKhr(totalKhr)}</p>
           </div>
           <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
@@ -147,7 +165,7 @@ export default function PaymentModal({
         <div className="grid flex-1 gap-5 overflow-y-auto p-5 md:grid-cols-2">
           {/* Cash USD */}
           <div>
-            <label className="mb-1 block text-sm font-semibold text-slate-700">Cash USD ($)</label>
+            <label className="mb-1 block text-sm font-semibold text-slate-700">{t('Cash USD ($)')}</label>
             <input
               ref={usdInput}
               type="number"
@@ -160,10 +178,10 @@ export default function PaymentModal({
             />
             <div className="mt-2 flex flex-wrap gap-1">
               <button
-                onClick={() => setCashUsd(String(totalUsd))}
+                onClick={() => setCashUsd(String(dueUsd))}
                 className="rounded-md bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700"
               >
-                Exact
+                {t('Exact')}
               </button>
               {USD_NOTES.map((n) => (
                 <button
@@ -179,7 +197,7 @@ export default function PaymentModal({
 
           {/* Cash KHR */}
           <div>
-            <label className="mb-1 block text-sm font-semibold text-slate-700">Cash Riel (៛)</label>
+            <label className="mb-1 block text-sm font-semibold text-slate-700">{t('Cash Riel (៛)')}</label>
             <input
               type="number"
               min={0}
@@ -194,7 +212,7 @@ export default function PaymentModal({
                 onClick={() => setCashKhr(String(totalKhr))}
                 className="rounded-md bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700"
               >
-                Exact
+                {t('Exact')}
               </button>
               {KHR_NOTES.map((n) => (
                 <button
@@ -211,7 +229,7 @@ export default function PaymentModal({
           {/* Digital payment */}
           <div className="md:col-span-2">
             <label className="mb-1 block text-sm font-semibold text-slate-700">
-              Bank / card payment
+              {t('Bank / card payment')}
             </label>
             <div className="flex gap-2">
               <div className="flex rounded-lg border border-slate-200 p-1">
@@ -223,7 +241,7 @@ export default function PaymentModal({
                       digitalMethod === m.value ? 'bg-blue-600 text-white' : 'text-slate-600'
                     }`}
                   >
-                    {m.label}
+                    {t(m.label)}
                   </button>
                 ))}
               </div>
@@ -246,18 +264,18 @@ export default function PaymentModal({
               />
               <button
                 onClick={() =>
-                  setDigitalAmount(String(digitalCurrency === 'USD' ? totalUsd : totalKhr))
+                  setDigitalAmount(String(digitalCurrency === 'USD' ? dueUsd : totalKhr))
                 }
                 className="rounded-lg bg-blue-50 px-3 text-xs font-semibold text-blue-700"
               >
-                Full
+                {t('Full')}
               </button>
             </div>
           </div>
 
           {/* Invoice type */}
           <div className="md:col-span-2">
-            <label className="mb-1 block text-sm font-semibold text-slate-700">Invoice type</label>
+            <label className="mb-1 block text-sm font-semibold text-slate-700">{t('Invoice type')}</label>
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
@@ -274,8 +292,8 @@ export default function PaymentModal({
                       : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                   }`}
                 >
-                  <span className="block text-sm font-semibold">{label}</span>
-                  <span className="block text-xs opacity-75">{hint}</span>
+                  <span className="block text-sm font-semibold">{t(label)}</span>
+                  <span className="block text-xs opacity-75">{t(hint)}</span>
                 </button>
               ))}
             </div>
@@ -284,14 +302,14 @@ export default function PaymentModal({
           {/* Customer (needed for credit) */}
           <div className="md:col-span-2">
             <label className="mb-1 block text-sm font-semibold text-slate-700">
-              Customer {calc.debt > 0 && <span className="text-red-600">(required for credit)</span>}
+              {t('Customer')} {calc.debt > 0 && <span className="text-red-600">{t('(required for credit)')}</span>}
             </label>
             <select
               value={customerId ?? ''}
               onChange={(e) => onCustomerChange(e.target.value ? Number(e.target.value) : null)}
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm"
             >
-              <option value="">Walk-in customer</option>
+              <option value="">{t('Walk-in customer')}</option>
               {customers.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -306,11 +324,11 @@ export default function PaymentModal({
         <div className="space-y-3 border-t border-slate-100 bg-slate-50 p-5">
           <div className="grid grid-cols-3 gap-3 text-center">
             <div className="rounded-xl bg-white p-3">
-              <p className="text-xs text-slate-500">Received</p>
+              <p className="text-xs text-slate-500">{t('Received')}</p>
               <p className="text-lg font-bold text-slate-900">{formatUsd(calc.received)}</p>
             </div>
             <div className="rounded-xl bg-white p-3">
-              <p className="text-xs text-slate-500">Change</p>
+              <p className="text-xs text-slate-500">{t('Change')}</p>
               <p className="text-lg font-bold text-emerald-600">
                 {changeCurrency === 'USD' ? formatUsd(calc.changeUsd) : formatKhr(calc.changeKhr)}
               </p>
@@ -329,7 +347,7 @@ export default function PaymentModal({
               </div>
             </div>
             <div className="rounded-xl bg-white p-3">
-              <p className="text-xs text-slate-500">Debt</p>
+              <p className="text-xs text-slate-500">{t('Debt')}</p>
               <p className={`text-lg font-bold ${calc.debt > 0 ? 'text-red-600' : 'text-slate-900'}`}>
                 {formatUsd(calc.debt)}
               </p>
@@ -347,7 +365,7 @@ export default function PaymentModal({
             disabled={!!calc.problem || submitting}
             className="w-full rounded-xl bg-emerald-600 py-3.5 text-lg font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
           >
-            {submitting ? 'Saving…' : calc.debt > 0 ? 'Complete sale on credit' : 'Complete sale'}
+            {submitting ? t('Saving…') : calc.debt > 0 ? t('Complete sale on credit') : t('Complete sale')}
           </button>
         </div>
       </div>

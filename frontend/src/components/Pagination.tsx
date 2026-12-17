@@ -1,5 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
+import { useT } from '../i18n'
+
 interface PaginationProps {
   page: number
   pageSize: number
@@ -33,6 +35,7 @@ export default function Pagination({
   onPageSizeChange,
   pageSizeOptions = [10, 20, 50, 100],
 }: PaginationProps) {
+  const t = useT()
   const lastPage = Math.max(1, Math.ceil(total / pageSize))
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1
   const to = Math.min(page * pageSize, total)
@@ -45,18 +48,18 @@ export default function Pagination({
       {/* Summary + page size */}
       <div className="flex items-center gap-3 text-sm text-slate-500">
         <span>
-          {from}–{to} of {total}
+          {t('{from}–{to} of {total}', { from, to, total })}
         </span>
         {onPageSizeChange && (
           <select
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
             className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm outline-none"
-            aria-label="Rows per page"
+            aria-label={t('Rows per page')}
           >
             {pageSizeOptions.map((size) => (
               <option key={size} value={size}>
-                {size} / page
+                {t('{n} / page', { n: size })}
               </option>
             ))}
           </select>
@@ -64,12 +67,12 @@ export default function Pagination({
       </div>
 
       {/* Page buttons */}
-      <nav className="flex items-center gap-1" aria-label="Pagination">
+      <nav className="flex items-center gap-1" aria-label={t('Pagination')}>
         <button
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
           className={navButton}
-          aria-label="Previous page"
+          aria-label={t('Previous page')}
         >
           <ChevronLeft size={16} />
         </button>
@@ -107,7 +110,7 @@ export default function Pagination({
           onClick={() => onPageChange(page + 1)}
           disabled={page >= lastPage}
           className={navButton}
-          aria-label="Next page"
+          aria-label={t('Next page')}
         >
           <ChevronRight size={16} />
         </button>

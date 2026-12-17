@@ -14,9 +14,10 @@ import { formatUsd } from '../utils/money'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Pagination from '../components/Pagination'
 import { SupplierFormModal } from './Suppliers'
+import { dateLocale, translate, useT } from '../i18n'
 
 function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString('en-GB', {
+  return new Date(iso).toLocaleString(dateLocale(), {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -26,6 +27,7 @@ function formatDateTime(iso: string): string {
 }
 
 export default function Purchases() {
+  const t = useT()
   const [searchParams, setSearchParams] = useSearchParams()
 
   const [result, setResult] = useState<PurchasePage | null>(null)
@@ -124,7 +126,7 @@ export default function Purchases() {
 
   const handleUndone = async (id: number) => {
     setViewing(null)
-    setNotice({ type: 'ok', text: `Purchase #${id} undone and its stock taken back out.` })
+    setNotice({ type: 'ok', text: translate('Purchase #{id} undone and its stock taken back out.', { id }) })
     await load()
   }
 
@@ -137,14 +139,14 @@ export default function Purchases() {
       {/* Heading */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Purchases</h1>
-          <p className="mt-1 text-sm text-slate-500">Goods bought from suppliers. Saving a purchase adds the stock.</p>
+          <h1 className="text-2xl font-bold text-slate-900">{t('Purchases')}</h1>
+          <p className="mt-1 text-sm text-slate-500">{t('Goods bought from suppliers. Saving a purchase adds the stock.')}</p>
         </div>
         <button
           onClick={() => setReceiving(true)}
           className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
         >
-          <Plus size={18} /> Receive Goods
+          <Plus size={18} /> {t('Receive Goods')}
         </button>
       </div>
 
@@ -175,7 +177,7 @@ export default function Purchases() {
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="space-y-3 border-b border-slate-100 p-4 sm:p-5">
           <div className="flex items-center justify-between">
-            <h2 className="font-bold text-slate-800">Purchase List</h2>
+            <h2 className="font-bold text-slate-800">{t('Purchase List')}</h2>
             {filtersOn && (
               <button
                 onClick={() => {
@@ -187,7 +189,7 @@ export default function Purchases() {
                 }}
                 className="text-sm font-semibold text-blue-600 hover:underline"
               >
-                Clear filters
+                {t('Clear filters')}
               </button>
             )}
           </div>
@@ -197,7 +199,7 @@ export default function Purchases() {
               <input
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="#ID, supplier, product or barcode…"
+                placeholder={t('#ID, supplier, product or barcode…')}
                 className="w-full text-sm outline-none"
               />
             </div>
@@ -208,9 +210,9 @@ export default function Purchases() {
                 setPage(1)
               }}
               className={`col-span-2 sm:col-span-1 ${inputClass}`}
-              aria-label="Supplier"
+              aria-label={t('Supplier')}
             >
-              <option value={0}>All suppliers</option>
+              <option value={0}>{t('All suppliers')}</option>
               {suppliers.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -218,7 +220,7 @@ export default function Purchases() {
               ))}
             </select>
             <label className="flex items-center gap-2 text-sm text-slate-500">
-              From
+              {t('From')}
               <input
                 type="date"
                 value={dateFrom}
@@ -230,7 +232,7 @@ export default function Purchases() {
               />
             </label>
             <label className="flex items-center gap-2 text-sm text-slate-500">
-              To
+              {t('To')}
               <input
                 type="date"
                 value={dateTo}
@@ -246,26 +248,26 @@ export default function Purchases() {
               disabled={loading}
               className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50"
             >
-              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> Refresh
+              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> {t('Refresh')}
             </button>
           </div>
         </div>
 
         {loading && !result ? (
-          <div className="py-16 text-center text-sm text-slate-400">Loading purchases…</div>
+          <div className="py-16 text-center text-sm text-slate-400">{t('Loading purchases…')}</div>
         ) : error ? (
           <div className="p-8 text-center">
             <p className="text-sm text-red-600">{error}</p>
             <button onClick={load} className="mt-3 text-sm font-semibold text-blue-600">
-              Try again
+              {t('Try again')}
             </button>
           </div>
         ) : items.length === 0 ? (
           <div className="py-16 text-center">
             <ShoppingBag size={40} className="mx-auto text-slate-300" />
-            <p className="mt-3 font-medium text-slate-600">No purchases found</p>
+            <p className="mt-3 font-medium text-slate-600">{t('No purchases found')}</p>
             <p className="mt-1 text-sm text-slate-400">
-              {filtersOn ? 'Try other filters.' : 'Click “Receive Goods” to record your first purchase.'}
+              {filtersOn ? translate('Try other filters.') : translate('Click “Receive Goods” to record your first purchase.')}
             </p>
           </div>
         ) : (
@@ -274,11 +276,11 @@ export default function Purchases() {
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50 text-xs text-slate-500">
-                    <th className="px-5 py-4">Purchase</th>
-                    <th className="px-5 py-4">Supplier</th>
-                    <th className="hidden px-5 py-4 text-right md:table-cell">Lines</th>
-                    <th className="px-5 py-4 text-right">Total</th>
-                    <th className="hidden px-5 py-4 lg:table-cell">Received by</th>
+                    <th className="px-5 py-4">{t('Purchase')}</th>
+                    <th className="px-5 py-4">{t('Supplier')}</th>
+                    <th className="hidden px-5 py-4 text-right md:table-cell">{t('Lines')}</th>
+                    <th className="px-5 py-4 text-right">{t('Total')}</th>
+                    <th className="hidden px-5 py-4 lg:table-cell">{t('Received by')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -347,6 +349,7 @@ function DetailModal({
   onUndone: (id: number) => void
   onClose: () => void
 }) {
+  const t = useT()
   const [detail, setDetail] = useState<PurchaseDetail | null>(null)
   const [error, setError] = useState('')
   const [confirmUndo, setConfirmUndo] = useState(false)
@@ -357,7 +360,7 @@ function DetailModal({
     purchaseService
       .detail(id)
       .then((d) => active && setDetail(d))
-      .catch((err) => active && setError(apiError(err, 'Failed to load the purchase.')))
+      .catch((err) => active && setError(apiError(err, translate('Failed to load the purchase.'))))
     return () => {
       active = false
     }
@@ -377,7 +380,7 @@ function DetailModal({
       await purchaseService.undo(id)
       onUndone(id)
     } catch (err) {
-      setError(apiError(err, 'Could not undo the purchase.'))
+      setError(apiError(err, translate('Could not undo the purchase.')))
       setUndoing(false)
       setConfirmUndo(false)
     }
@@ -391,7 +394,7 @@ function DetailModal({
       >
         <div className="flex items-start justify-between border-b border-slate-100 p-5">
           <div>
-            <h2 className="text-xl font-semibold text-slate-800">Purchase #{id}</h2>
+            <h2 className="text-xl font-semibold text-slate-800">{t('Purchase #{id}', { id })}</h2>
             {detail && (
               <p className="mt-0.5 text-sm text-slate-500">
                 {detail.supplier.name} · {formatDateTime(detail.created_at)}
@@ -402,7 +405,7 @@ function DetailModal({
           <button
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             <X size={20} />
           </button>
@@ -411,16 +414,16 @@ function DetailModal({
         <div className="overflow-y-auto p-5">
           {error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</p>}
           {!detail ? (
-            !error && <p className="py-10 text-center text-sm text-slate-400">Loading…</p>
+            !error && <p className="py-10 text-center text-sm text-slate-400">{t('Loading…')}</p>
           ) : (
             <div className="overflow-x-auto rounded-lg border border-slate-100">
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="bg-slate-50 text-xs text-slate-500">
-                    <th className="px-4 py-2.5">Product · Flavor</th>
-                    <th className="px-4 py-2.5 text-right">Qty</th>
-                    <th className="px-4 py-2.5 text-right">Cost / unit</th>
-                    <th className="px-4 py-2.5 text-right">Total</th>
+                    <th className="px-4 py-2.5">{t('Product · Flavor')}</th>
+                    <th className="px-4 py-2.5 text-right">{t('Qty')}</th>
+                    <th className="px-4 py-2.5 text-right">{t('Cost / unit')}</th>
+                    <th className="px-4 py-2.5 text-right">{t('Total')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -434,7 +437,7 @@ function DetailModal({
                       </td>
                       <td className="whitespace-nowrap px-4 py-2.5 text-right">
                         {i.qty} {i.unit_name}
-                        {i.factor > 1 && <p className="text-xs text-slate-400">= {i.qty_base} base units</p>}
+                        {i.factor > 1 && <p className="text-xs text-slate-400">= {i.qty_base} {t('base units')}</p>}
                       </td>
                       <td className="whitespace-nowrap px-4 py-2.5 text-right text-slate-600">{formatUsd(i.cost_usd)}</td>
                       <td className="whitespace-nowrap px-4 py-2.5 text-right font-medium text-slate-800">
@@ -446,7 +449,7 @@ function DetailModal({
                 <tfoot>
                   <tr className="border-t border-slate-200 bg-slate-50">
                     <td colSpan={3} className="px-4 py-3 text-right font-semibold text-slate-700">
-                      Total
+                      {t('Total')}
                     </td>
                     <td className="px-4 py-3 text-right text-base font-bold text-slate-900">{formatUsd(detail.total_usd)}</td>
                   </tr>
@@ -462,13 +465,13 @@ function DetailModal({
             disabled={!detail || undoing}
             className="flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
           >
-            <Undo2 size={16} /> Undo purchase
+            <Undo2 size={16} /> {t('Undo purchase')}
           </button>
           <button
             onClick={onClose}
             className="rounded-lg border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
-            Close
+            {t('Close')}
           </button>
         </div>
       </div>
@@ -476,14 +479,13 @@ function DetailModal({
       {confirmUndo && (
         <ConfirmDialog
           danger
-          title={`Undo purchase #${id}?`}
+          title={t('Undo purchase #{id}?', { id })}
           message={
             <>
-              The purchase is deleted and its stock is taken back out. Only use this for a purchase entered by mistake.
-              It's refused if some of that stock was already sold. Product cost prices are not changed back.
+              {t("The purchase is deleted and its stock is taken back out. Only use this for a purchase entered by mistake. It's refused if some of that stock was already sold. Product cost prices are not changed back.")}
             </>
           }
-          confirmLabel={undoing ? 'Undoing…' : 'Yes, undo'}
+          confirmLabel={undoing ? t('Undoing…') : t('Yes, undo')}
           onConfirm={runUndo}
           onCancel={() => !undoing && setConfirmUndo(false)}
         />
@@ -526,6 +528,7 @@ function ReceiveModal({
   onSaved: (res: ReceiveResult) => void
   onClose: () => void
 }) {
+  const t = useT()
   const [catalog, setCatalog] = useState<PriceListProduct[]>([])
   const [catalogError, setCatalogError] = useState('')
   const [supplierId, setSupplierId] = useState(initialSupplierId)
@@ -544,7 +547,7 @@ function ReceiveModal({
     priceListService
       .getAll()
       .then(setCatalog)
-      .catch((err) => setCatalogError(apiError(err, 'Could not load products.')))
+      .catch((err) => setCatalogError(apiError(err, translate('Could not load products.'))))
   }, [])
 
   // Sellable flavors with at least one unit
@@ -607,7 +610,7 @@ function ReceiveModal({
     const exact = options.find(({ variant }) => (variant.barcode ?? '').toLowerCase() === q)
     const pick = exact ?? (matches.length === 1 ? matches[0] : undefined)
     if (pick) addLine(pick.product, pick.variant)
-    else if (matches.length === 0) setError(`Nothing found for “${query.trim()}”.`)
+    else if (matches.length === 0) setError(t('Nothing found for “{text}”.', { text: query.trim() }))
   }
 
   const updateLine = (key: string, patch: Partial<Line>) =>
@@ -650,7 +653,7 @@ function ReceiveModal({
       })
       onSaved(res)
     } catch (err) {
-      setError(apiError(err, 'Could not save the purchase.'))
+      setError(apiError(err, translate('Could not save the purchase.')))
       setSaving(false)
     }
   }
@@ -672,12 +675,12 @@ function ReceiveModal({
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 p-5">
-          <h2 className="text-xl font-semibold text-slate-800">Receive Goods</h2>
+          <h2 className="text-xl font-semibold text-slate-800">{t('Receive Goods')}</h2>
           <button
             type="button"
             onClick={tryClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             <X size={20} />
           </button>
@@ -688,7 +691,7 @@ function ReceiveModal({
           <div className="flex flex-wrap items-end gap-2">
             <div className="min-w-60 flex-1">
               <label className="mb-1 block text-sm font-medium text-slate-700">
-                Supplier <span className="text-red-500">*</span>
+                {t('Supplier')} <span className="text-red-500">*</span>
               </label>
               <select
                 value={supplierId}
@@ -696,7 +699,7 @@ function ReceiveModal({
                 disabled={saving}
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500"
               >
-                <option value={0}>— Choose a supplier —</option>
+                <option value={0}>{t('— Choose a supplier —')}</option>
                 {suppliers.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
@@ -709,13 +712,13 @@ function ReceiveModal({
               onClick={() => setAddingSupplier(true)}
               className="flex items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-3 py-2.5 text-sm text-slate-600 hover:border-blue-400 hover:text-blue-600"
             >
-              <Plus size={15} /> New supplier
+              <Plus size={15} /> {t('New supplier')}
             </button>
           </div>
 
           {/* Product search */}
           <div className="relative">
-            <label className="mb-1 block text-sm font-medium text-slate-700">Add products</label>
+            <label className="mb-1 block text-sm font-medium text-slate-700">{t('Add products')}</label>
             <div className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
               <Search size={17} className="shrink-0 text-slate-400" />
               <input
@@ -723,7 +726,7 @@ function ReceiveModal({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={onSearchKey}
-                placeholder={catalog.length ? 'Type a name or scan a barcode, then pick…' : 'Loading products…'}
+                placeholder={catalog.length ? t('Type a name or scan a barcode, then pick…') : t('Loading products…')}
                 disabled={saving || !catalog.length}
                 className="w-full text-sm outline-none disabled:bg-transparent"
                 autoFocus
@@ -755,18 +758,18 @@ function ReceiveModal({
           {lines.length === 0 ? (
             <div className="rounded-lg border border-dashed border-slate-200 py-10 text-center">
               <Package size={32} className="mx-auto text-slate-300" />
-              <p className="mt-2 text-sm text-slate-500">Search or scan products to add them here.</p>
+              <p className="mt-2 text-sm text-slate-500">{t('Search or scan products to add them here.')}</p>
             </div>
           ) : (
             <div className="overflow-x-auto rounded-lg border border-slate-100">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <thead>
                   <tr className="bg-slate-50 text-xs text-slate-500">
-                    <th className="px-3 py-2.5">Product · Flavor</th>
-                    <th className="w-36 px-3 py-2.5">Unit</th>
-                    <th className="w-24 px-3 py-2.5 text-right">Qty</th>
-                    <th className="w-32 px-3 py-2.5 text-right">Cost / unit ($)</th>
-                    <th className="w-28 px-3 py-2.5 text-right">Total</th>
+                    <th className="px-3 py-2.5">{t('Product · Flavor')}</th>
+                    <th className="w-36 px-3 py-2.5">{t('Unit')}</th>
+                    <th className="w-24 px-3 py-2.5 text-right">{t('Qty')}</th>
+                    <th className="w-32 px-3 py-2.5 text-right">{t('Cost / unit ($)')}</th>
+                    <th className="w-28 px-3 py-2.5 text-right">{t('Total')}</th>
                     <th className="w-10 px-2 py-2.5" />
                   </tr>
                 </thead>
@@ -798,7 +801,7 @@ function ReceiveModal({
                             onChange={(e) => changeUnit(l, Number(e.target.value))}
                             disabled={saving}
                             className={cellInput}
-                            aria-label="Unit"
+                            aria-label={t('Unit')}
                           >
                             {l.product.units.map((u) => (
                               <option key={u.product_unit_id} value={u.product_unit_id}>
@@ -817,7 +820,7 @@ function ReceiveModal({
                             step={1}
                             disabled={saving}
                             className={`${cellInput} text-right`}
-                            aria-label="Quantity"
+                            aria-label={t('Quantity')}
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -829,7 +832,7 @@ function ReceiveModal({
                             step="0.01"
                             disabled={saving}
                             className={`${cellInput} text-right`}
-                            aria-label="Cost per unit"
+                            aria-label={t('Cost per unit')}
                           />
                           {changed && (
                             <p className={`mt-0.5 text-right text-[11px] ${newPerBase > oldPerBase ? 'text-red-500' : 'text-emerald-600'}`}>
@@ -846,7 +849,7 @@ function ReceiveModal({
                             onClick={() => setLines((c) => c.filter((x) => x.key !== l.key))}
                             disabled={saving}
                             className="rounded-lg p-1.5 text-red-500 hover:bg-red-50"
-                            aria-label={`Remove ${l.product.name_en} ${l.variant.name}`}
+                            aria-label={t('Remove {name}', { name: `${l.product.name_en} ${l.variant.name}` })}
                           >
                             <Trash2 size={16} />
                           </button>
@@ -863,13 +866,13 @@ function ReceiveModal({
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700">
-                Note <span className="font-normal text-slate-400">(optional)</span>
+                {t('Note')} <span className="font-normal text-slate-400">{t('(optional)')}</span>
               </label>
               <input
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 maxLength={500}
-                placeholder="e.g. supplier invoice no. 1234"
+                placeholder={t('e.g. supplier invoice no. 1234')}
                 disabled={saving}
                 className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
               />
@@ -883,9 +886,9 @@ function ReceiveModal({
                 className="mt-0.5 h-4 w-4 accent-blue-600"
               />
               <span>
-                <b className="text-slate-800">Update product cost prices</b>
+                <b className="text-slate-800">{t('Update product cost prices')}</b>
                 <span className="block text-xs text-slate-500">
-                  Sets each product's cost to what you paid here. Used for profit and below-cost warnings.
+                  {t("Sets each product's cost to what you paid here. Used for profit and below-cost warnings.")}
                 </span>
               </span>
             </label>
@@ -907,14 +910,14 @@ function ReceiveModal({
               disabled={saving}
               className="rounded-lg border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
-              Cancel
+              {t('Cancel')}
             </button>
             <button
               type="submit"
               disabled={saving || lines.length === 0}
               className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
             >
-              {saving ? 'Saving…' : 'Save & add stock'}
+              {saving ? t('Saving…') : t('Save & add stock')}
             </button>
           </div>
         </div>
@@ -936,10 +939,10 @@ function ReceiveModal({
       {confirmClose && (
         <ConfirmDialog
           danger
-          title="Discard this purchase?"
-          message={<>The {lines.length} line{lines.length === 1 ? '' : 's'} you added will be lost.</>}
-          confirmLabel="Discard"
-          cancelLabel="Keep editing"
+          title={t('Discard this purchase?')}
+          message={t('The {n} line(s) you added will be lost.', { n: lines.length })}
+          confirmLabel={t('Discard')}
+          cancelLabel={t('Keep editing')}
           onConfirm={onClose}
           onCancel={() => setConfirmClose(false)}
         />

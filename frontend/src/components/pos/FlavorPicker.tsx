@@ -3,6 +3,7 @@ import { Minus, Plus, X } from 'lucide-react'
 
 import type { PosProduct, PosUnit, PosVariant } from '../../types/pos'
 import { formatUsd, priceFor } from '../../utils/money'
+import { useT } from '../../i18n'
 
 interface FlavorPickerProps {
   product: PosProduct
@@ -23,6 +24,7 @@ export default function FlavorPicker({
   onAdd,
   onClose,
 }: FlavorPickerProps) {
+  const t = useT()
   const [unitId, setUnitId] = useState<number>(
     product.units[0]?.product_unit_id ?? 0
   )
@@ -95,7 +97,7 @@ export default function FlavorPicker({
 
         {/* Unit selector */}
         <div className="border-b border-slate-100 p-5">
-          <p className="mb-2 text-xs font-semibold uppercase text-slate-400">Selling unit</p>
+          <p className="mb-2 text-xs font-semibold uppercase text-slate-400">{t('Selling unit')}</p>
           <div className="flex flex-wrap gap-2">
             {product.units.map((u) => (
               <button
@@ -119,7 +121,7 @@ export default function FlavorPicker({
         {/* Flavors with quantity */}
         <div className="flex-1 overflow-y-auto p-5">
           <p className="mb-2 text-xs font-semibold uppercase text-slate-400">
-            Flavor &amp; quantity
+            {t('Flavor & quantity')}
           </p>
           <div className="space-y-2">
             {product.variants.map((variant, index) => {
@@ -142,9 +144,9 @@ export default function FlavorPicker({
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-slate-800">{variant.name}</p>
                     <p className="text-xs text-slate-500">
-                      {price != null ? formatUsd(price) : 'No price set'}
+                      {price != null ? formatUsd(price) : t('No price set')}
                       <span className={`ml-2 ${tooMuch ? 'font-semibold text-red-600' : ''}`}>
-                        · Stock {available}
+                        · {t('Stock {n}', { n: available })}
                       </span>
                     </p>
                   </div>
@@ -196,7 +198,7 @@ export default function FlavorPicker({
             disabled={summary.items === 0}
             className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
           >
-            Add to cart
+            {t('Add to cart')}
           </button>
         </div>
       </div>

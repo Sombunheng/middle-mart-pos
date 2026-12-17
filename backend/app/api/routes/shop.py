@@ -30,6 +30,7 @@ from app.models.online_order import OPEN_STATUSES, OnlineOrder, OnlineOrderItem
 from app.models.price_group import PriceGroup
 from app.models.price_group_price import PriceGroupPrice
 from app.models.product import Product
+from app.services import telegram_service
 from app.models.product_unit import ProductUnit
 from app.models.product_variant import ProductVariant
 from app.schemas.shop import (
@@ -83,6 +84,7 @@ def shop_catalog(db: Session = Depends(get_db)):
         .all()
     )
     stock = stock_by_variant(db)
+    allow_negative_stock = get_shop_settings(db).allow_negative_stock
 
     catalog = []
     for product in products:
@@ -104,7 +106,7 @@ def shop_catalog(db: Session = Depends(get_db)):
                 "id": v.id,
                 "name": v.name,
                 "image_url": v.image_url,
-                "in_stock": stock.get(v.id, 0) > 0,
+                "in_stock": allow_negative_stock or stock.get(v.id, 0) > 0,
                 "prices": unit_prices,
             })
         if not variants:
@@ -268,8 +270,9 @@ def place_order(
         line["qty"] += item.qty
         needed[variant.id] = needed.get(variant.id, 0) + item.qty * unit.factor
 
+    allow_negative_stock = get_shop_settings(db).allow_negative_stock
     for variant_id, qty_base in needed.items():
-        if stock.get(variant_id, 0) < qty_base:
+        if not allow_negative_stock and stock.get(variant_id, 0) < qty_base:
             v = variants[variant_id]
             raise HTTPException(
                 status_code=400,
@@ -304,6 +307,23 @@ def place_order(
     db.flush()
     order.order_no = f"WEB-{datetime.now(timezone.utc):%Y%m%d}-{order.id:06d}"
     db.commit()
+
+    items_text = "\n".join(
+        f"• {line['variant'].product.name_en} - {line['variant'].name} × {line['qty']} {line['unit'].unit.name_en}"
+        for line in lines.values()
+    )
+    where = (
+        f"🚚 Delivery: {order.address or '—'}" + (f"\n📍 {order.map_url}" if order.map_url else "")
+        if order.fulfillment == "delivery"
+        else "🏪 Pickup at the shop"
+    )
+    telegram_service.notify(
+        f"🛒 New online order {order.order_no}\n"
+        f"👤 {order.contact_name} · 📞 {order.phone}\n"
+        f"{where}\n\n{items_text}\n\n💵 Total ${order.subtotal_usd}"
+        + (f"\n📝 {order.note}" if order.note else "")
+        + "\n\nOpen Online Orders in the POS to handle it."
+    )
 
     return serialize_order(_order_query(db).filter(OnlineOrder.id == order.id).one())
 
@@ -354,4 +374,5 @@ def cancel_my_order(order_id: int, customer: Customer = Depends(get_current_cust
     order.status = "cancelled"
     order.cancel_reason = "Cancelled by the customer"
     db.commit()
+    telegram_service.notify(f"❌ Order {order.order_no} was cancelled by the customer ({order.contact_name}).")
     return serialize_order(_my_order(db, customer, order_id))

@@ -13,12 +13,16 @@ import {
   ShoppingCart,
   Trash2,
   Globe,
+  Pencil,
   X,
 } from 'lucide-react'
 
 import { useAuth } from '../contexts/AuthContext'
+import { useShopSettings } from '../stores/shopSettings'
+import { translate, useT } from '../i18n'
 import { posService } from '../services/posService'
 import { onlineOrderService } from '../services/onlineOrderService'
+import { saleHistoryService } from '../services/saleHistoryService'
 import { fileUrl } from '../services/api'
 import FlavorPicker from '../components/pos/FlavorPicker'
 import ConfirmDialog from '../components/ConfirmDialog'
@@ -51,6 +55,7 @@ function errorMessage(err: any, fallback: string): string {
 
 export default function POS() {
   const { user, can } = useAuth()
+  const t = useT()
 
   const [catalog, setCatalog] = useState<PosProduct[]>([])
   const [shift, setShift] = useState<Shift | null>(null)
@@ -91,6 +96,11 @@ export default function POS() {
   const [onlineOrder, setOnlineOrder] = useState<{ id: number; order_no: string; contact_name: string } | null>(null)
   const [orderNotice, setOrderNotice] = useState('')
 
+  // Invoice being edited (opened from Sales History with ?edit=SALE_ID).
+  // Saving changes that same invoice; what was paid on it still counts.
+  const editParam = Number(searchParams.get('edit')) || null
+  const [editing, setEditing] = useState<{ id: number; invoice_no: string; paid: number } | null>(null)
+
   // Changing the selling price in the cart needs its own permission
   const canEditPrice = can('pos.edit_price')
 
@@ -112,6 +122,8 @@ export default function POS() {
       ])
       setCatalog(catalogData)
       setShift(shiftData)
+      // Pick up the latest settings too (e.g. selling out-of-stock items)
+      useShopSettings.getState().load()
       setCustomers(customerData)
       try {
         setRate(await posService.getLatestRate())
@@ -119,7 +131,7 @@ export default function POS() {
         setRate(null)
       }
     } catch (err) {
-      setLoadError(errorMessage(err, 'Failed to load POS data.'))
+      setLoadError(errorMessage(err, translate('Failed to load POS data.')))
     } finally {
       setLoading(false)
     }
@@ -138,7 +150,7 @@ export default function POS() {
       .then((order) => {
         if (cancelled) return
         if (!['pending', 'confirmed', 'ready'].includes(order.status)) {
-          setOrderNotice(`Online order ${order.order_no} is already ${order.status}.`)
+          setOrderNotice(translate('Online order {no} is already {status}.', { no: order.order_no, status: translate(order.status) }))
           setSearchParams({}, { replace: true })
           return
         }
@@ -167,10 +179,10 @@ export default function POS() {
         setDiscount('')
         setCustomerId(order.customer_id)
         setOnlineOrder({ id: order.id, order_no: order.order_no, contact_name: order.contact_name })
-        setOrderNotice(missing.length ? `Not available any more, left out: ${missing.join(', ')}` : '')
+        setOrderNotice(missing.length ? translate('Not available any more, left out: {items}', { items: missing.join(', ') }) : '')
       })
       .catch((err) => {
-        if (!cancelled) setOrderNotice(errorMessage(err, 'Could not load the online order.'))
+        if (!cancelled) setOrderNotice(errorMessage(err, translate('Could not load the online order.')))
       })
     return () => {
       cancelled = true
@@ -179,6 +191,58 @@ export default function POS() {
 
   const leaveOnlineOrder = () => {
     setOnlineOrder(null)
+    setOrderNotice('')
+    setSearchParams({}, { replace: true })
+  }
+
+  // Put the invoice being edited into the cart once the catalog is loaded
+  useEffect(() => {
+    if (!editParam || loading || !catalog.length || editing?.id === editParam) return
+    let cancelled = false
+    saleHistoryService
+      .detail(editParam)
+      .then((detail) => {
+        if (cancelled) return
+        const { sale } = detail
+        if (sale.status !== 'completed') {
+          setOrderNotice(translate('Invoice {no} is {status} and can’t be edited.', { no: sale.invoice_no, status: translate(sale.status) }))
+          setSearchParams({}, { replace: true })
+          return
+        }
+        const lines: CartLine[] = []
+        const missing: string[] = []
+        for (const item of detail.items) {
+          const product = catalog.find((p) => p.id === item.product_id)
+          const variant = product?.variants.find((v) => v.id === item.variant_id)
+          const unit = product?.units.find((u) => u.unit_id === item.unit_id)
+          if (!product || !variant || !unit) {
+            missing.push(`${item.product_name_en} - ${item.variant_name}`)
+            continue
+          }
+          const unitPrice = Number(item.unit_price_usd)
+          const listPrice = priceFor(product.prices, variant.price_group_id, unit.product_unit_id) ?? unitPrice
+          const key = `${variant.id}-${unit.product_unit_id}`
+          const same = lines.find((l) => l.key === key)
+          if (same) same.qty += item.qty
+          else lines.push({ key, product, variant, unit, qty: item.qty, unitPrice, listPrice })
+        }
+        setOnlineOrder(null)
+        setCart(lines)
+        setDiscount(Number(sale.discount_usd) > 0 ? String(Number(sale.discount_usd)) : '')
+        setCustomerId(detail.customer?.id ?? null)
+        setEditing({ id: sale.id, invoice_no: sale.invoice_no, paid: Number(sale.paid_usd) })
+        setOrderNotice(missing.length ? translate('Not available any more, left out: {items}', { items: missing.join(', ') }) : '')
+      })
+      .catch((err) => {
+        if (!cancelled) setOrderNotice(errorMessage(err, translate('Could not load the invoice.')))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [editParam, loading, catalog, editing?.id, setSearchParams])
+
+  const leaveEditing = () => {
+    setEditing(null)
     setOrderNotice('')
     setSearchParams({}, { replace: true })
   }
@@ -287,9 +351,11 @@ export default function POS() {
   const sellRate = Number(rate?.usd_sell_rate) || 0
   const itemCount = cart.reduce((sum, l) => sum + l.qty, 0)
 
-  const stockProblems = cart.filter(
-    (l) => (reservedBase[l.variant.id] || 0) > l.variant.stock_base
-  )
+  // Admin can allow selling items that are out of stock (Settings)
+  const allowNegativeStock = useShopSettings((s) => s.settings.allow_negative_stock)
+  const stockProblems = allowNegativeStock
+    ? []
+    : cart.filter((l) => (reservedBase[l.variant.id] || 0) > l.variant.stock_base)
 
   // ---------------- Barcode / search ----------------
 
@@ -303,10 +369,10 @@ export default function POS() {
       if (variant) {
         const unit = product.units[0]
         if (!unit || priceFor(product.prices, variant.price_group_id, unit.product_unit_id) == null) {
-          setScanMessage(`${product.name_km || product.name_en} - ${variant.name} has no price.`)
+          setScanMessage(t('{name} has no price.', { name: `${product.name_km || product.name_en} - ${variant.name}` }))
         } else {
           addLines(product, [{ variant, unit, qty: 1 }])
-          setScanMessage(`Added ${product.name_km || product.name_en} - ${variant.name}`)
+          setScanMessage(t('Added {name}', { name: `${product.name_km || product.name_en} - ${variant.name}` }))
         }
         setSearch('')
         return
@@ -321,7 +387,7 @@ export default function POS() {
       return
     }
 
-    setScanMessage(visibleProducts.length ? '' : `No product found for "${code}"`)
+    setScanMessage(visibleProducts.length ? '' : t('No product found for "{code}"', { code }))
   }
 
   // ---------------- Keyboard shortcuts ----------------
@@ -362,21 +428,32 @@ export default function POS() {
     setSubmitting(true)
     setSaleError('')
     try {
-      const sale = await posService.createSale({
-        shift_id: shift.id,
-        sale_type: saleType,
-        customer_id: customerId,
-        discount_usd: discountUsd,
-        change_currency: changeCurrency,
-        payments,
-        items: cart.map((l) => ({
-          variant_id: l.variant.id,
-          product_unit_id: l.unit.product_unit_id,
-          qty: l.qty,
-          ...(l.unitPrice !== l.listPrice ? { unit_price_usd: l.unitPrice } : {}),
-        })),
-        ...(onlineOrder ? { online_order_id: onlineOrder.id } : {}),
-      })
+      const items = cart.map((l) => ({
+        variant_id: l.variant.id,
+        product_unit_id: l.unit.product_unit_id,
+        qty: l.qty,
+        ...(l.unitPrice !== l.listPrice ? { unit_price_usd: l.unitPrice } : {}),
+      }))
+      const sale = editing
+        ? await posService.editSale(editing.id, {
+            shift_id: shift.id,
+            sale_type: saleType,
+            customer_id: customerId,
+            discount_usd: discountUsd,
+            change_currency: changeCurrency,
+            payments,
+            items,
+          })
+        : await posService.createSale({
+            shift_id: shift.id,
+            sale_type: saleType,
+            customer_id: customerId,
+            discount_usd: discountUsd,
+            change_currency: changeCurrency,
+            payments,
+            items,
+            ...(onlineOrder ? { online_order_id: onlineOrder.id } : {}),
+          })
       setCompleted({
         sale,
         lines: cart,
@@ -388,9 +465,10 @@ export default function POS() {
       setDiscount('')
       setCustomerId(null)
       if (onlineOrder) leaveOnlineOrder()
+      if (editing) leaveEditing()
       loadCatalog().catch(() => undefined) // refresh stock
     } catch (err) {
-      setSaleError(errorMessage(err, 'Could not save the sale.'))
+      setSaleError(errorMessage(err, t('Could not save the sale.')))
     } finally {
       setSubmitting(false)
     }
@@ -399,7 +477,7 @@ export default function POS() {
   // ---------------- Render ----------------
 
   if (loading) {
-    return <div className="py-20 text-center text-sm text-slate-400">Loading POS…</div>
+    return <div className="py-20 text-center text-sm text-slate-400">{t('Loading POS…')}</div>
   }
 
   if (loadError) {
@@ -407,7 +485,7 @@ export default function POS() {
       <div className="py-20 text-center">
         <p className="text-sm text-red-600">{loadError}</p>
         <button onClick={loadAll} className="mt-3 text-sm font-semibold text-blue-600">
-          Try again
+          {t('Try again')}
         </button>
       </div>
     )
@@ -434,9 +512,9 @@ export default function POS() {
   if (!rate || !buyRate || !sellRate) {
     return (
       <div className="mx-auto max-w-md rounded-xl border border-amber-200 bg-amber-50 p-6 text-center text-sm text-amber-800">
-        No exchange rate is set. Add today&apos;s USD buy and sell rate before selling.
+        {t("No exchange rate is set. Add today's USD buy and sell rate before selling.")}
         <button onClick={loadAll} className="mt-3 block w-full font-semibold text-blue-600">
-          Reload
+          {t('Reload')}
         </button>
       </div>
     )
@@ -458,13 +536,13 @@ export default function POS() {
                   setScanMessage('')
                 }}
                 onKeyDown={(e) => e.key === 'Enter' && handleSearchEnter()}
-                placeholder="Scan barcode or search product…  (F2)"
+                placeholder={t('Scan barcode or search product…  (F2)')}
                 className="w-full text-sm outline-none"
               />
             </div>
             <button
               onClick={() => setCategoryPickerOpen(true)}
-              title="Choose category"
+              title={t('Choose category')}
               className={`flex max-w-[45%] items-center gap-2 rounded-lg border px-3 text-sm font-semibold sm:max-w-[16rem] ${
                 selectedCategory
                   ? 'border-blue-600 bg-blue-50 text-blue-700'
@@ -472,24 +550,24 @@ export default function POS() {
               }`}
             >
               <LayoutGrid size={18} className="shrink-0" />
-              <span className="hidden text-slate-400 sm:inline">Category:</span>
-              <span className="truncate">{selectedCategory ? selectedCategory.name_km || selectedCategory.name_en : 'ទាំងអស់'}</span>
+              <span className="hidden text-slate-400 sm:inline">{t('Category:')}</span>
+              <span className="truncate">{selectedCategory ? selectedCategory.name_km || selectedCategory.name_en : t('All')}</span>
               <ChevronDown size={16} className="shrink-0" />
             </button>
             <button
               onClick={() => loadCatalog().catch(() => undefined)}
-              title="Refresh products and stock"
+              title={t('Refresh products and stock')}
               className="rounded-lg border border-slate-200 px-3 text-slate-500 hover:bg-slate-50"
             >
               <RefreshCw size={18} />
             </button>
             <button
               onClick={() => setClosingShift(true)}
-              title="Close shift (count the cash drawer)"
+              title={t('Close shift (count the cash drawer)')}
               className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"
             >
               <Lock size={17} />
-              <span className="hidden lg:inline">Close shift</span>
+              <span className="hidden lg:inline">{t('Close shift')}</span>
             </button>
           </div>
 
@@ -498,13 +576,13 @@ export default function POS() {
           {selectedCategory && (
             <div className="flex items-center gap-2 text-sm">
               <span className="text-slate-500">
-                Showing <b className="text-slate-800">{selectedCategory.name_km || selectedCategory.name_en}</b> · {visibleProducts.length} item{visibleProducts.length === 1 ? '' : 's'}
+                {t('Showing')} <b className="text-slate-800">{selectedCategory.name_km || selectedCategory.name_en}</b> · {visibleProducts.length === 1 ? t('1 item') : t('{n} items', { n: visibleProducts.length })}
               </span>
               <button
                 onClick={() => setCategoryId('all')}
                 className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 hover:bg-slate-200"
               >
-                <X size={12} /> Show all
+                <X size={12} /> {t('Show all')}
               </button>
             </div>
           )}
@@ -537,7 +615,7 @@ export default function POS() {
                 </p>
                 {p.name_km && <p className="truncate text-xs text-slate-500">{p.name_en}</p>}
                 <p className="mt-1 text-xs text-slate-400">
-                  {p.variants.length} flavor{p.variants.length > 1 ? 's' : ''}
+                  {p.variants.length === 1 ? t('1 flavor') : t('{n} flavors', { n: p.variants.length })}
                 </p>
                 <div className="mt-auto pt-2">
                   <p className="truncate text-sm font-bold text-blue-600 sm:text-base">
@@ -549,14 +627,14 @@ export default function POS() {
                     ) : '—'}
                   </p>
                   <p className={`text-xs ${stock <= 0 ? 'font-semibold text-red-500' : 'text-slate-400'}`}>
-                    Stock: {stock}
+                    {t('Stock: {n}', { n: stock })}
                   </p>
                 </div>
               </button>
             )
           })}
           {!visibleProducts.length && (
-            <p className="col-span-full py-10 text-center text-sm text-slate-400">No products found.</p>
+            <p className="col-span-full py-10 text-center text-sm text-slate-400">{t('No products found.')}</p>
           )}
         </div>
       </section>
@@ -568,7 +646,7 @@ export default function POS() {
       >
         <span className="flex items-center gap-2 font-semibold">
           <ShoppingCart size={20} />
-          Cart
+          {t('Cart')}
           <span className="rounded-full bg-white/20 px-2 text-sm">{itemCount}</span>
         </span>
         <span className="text-lg font-bold">{formatUsd(total)}</span>
@@ -586,7 +664,7 @@ export default function POS() {
       >
         <div className="flex items-center justify-between border-b border-slate-100 p-4">
           <h2 className="flex items-center gap-2 font-bold text-slate-800">
-            <ShoppingCart size={18} /> Cart
+            <ShoppingCart size={18} /> {t('Cart')}
             <span className="rounded-full bg-blue-50 px-2 text-xs text-blue-700">{itemCount}</span>
           </h2>
           <div className="flex items-center gap-3">
@@ -595,13 +673,13 @@ export default function POS() {
                 onClick={() => setConfirmClearOpen(true)}
                 className="rounded-lg px-2 py-1 text-xs font-semibold text-red-500 hover:bg-red-50"
               >
-                Clear
+                {t('Clear')}
               </button>
             )}
             <button
               onClick={() => setCartOpen(false)}
               className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 xl:hidden"
-              aria-label="Close cart"
+              aria-label={t('Close cart')}
             >
               <X size={20} />
             </button>
@@ -612,9 +690,31 @@ export default function POS() {
           <div className="flex items-start gap-2 border-b border-blue-100 bg-blue-50 px-4 py-2.5 text-sm text-blue-800">
             <Globe size={16} className="mt-0.5 shrink-0" />
             <p className="min-w-0 flex-1">
-              Online order <b>{onlineOrder.order_no}</b> · {onlineOrder.contact_name}
-              <span className="block text-xs text-blue-700/80">Taking payment completes this order.</span>
+              {t('Online order')} <b>{onlineOrder.order_no}</b> · {onlineOrder.contact_name}
+              <span className="block text-xs text-blue-700/80">{t('Taking payment completes this order.')}</span>
             </p>
+          </div>
+        )}
+        {editing && (
+          <div className="flex items-start gap-2 border-b border-amber-100 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+            <Pencil size={16} className="mt-0.5 shrink-0" />
+            <p className="min-w-0 flex-1">
+              {t('Editing invoice')} <b>{editing.invoice_no}</b>
+              <span className="block text-xs text-amber-800/80">
+                {t('Paid before: {amount}. Saving changes this invoice (same number).', { amount: formatUsd(editing.paid) })}
+              </span>
+            </p>
+            <button
+              onClick={() => {
+                setCart([])
+                setDiscount('')
+                setCustomerId(null)
+                leaveEditing()
+              }}
+              className="shrink-0 rounded px-2 py-0.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+            >
+              {t('Stop editing')}
+            </button>
           </div>
         )}
         {orderNotice && (
@@ -652,7 +752,7 @@ export default function POS() {
                         <span className="text-slate-400 line-through">{formatUsd(line.listPrice)}</span>
                         <button
                           onClick={() => setLinePrice(line.key, line.listPrice)}
-                          title="Back to normal price"
+                          title={t('Back to normal price')}
                           className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
                         >
                           <RotateCcw size={12} />
@@ -661,8 +761,8 @@ export default function POS() {
                     )}
                   </div>
                   {overStock && (
-                    <p className="text-xs font-semibold text-red-600">
-                      Only {line.variant.stock_base} {line.product.units[0]?.name_km || line.product.units[0]?.name_en} in stock
+                    <p className={`text-xs font-semibold ${allowNegativeStock ? 'text-amber-600' : 'text-red-600'}`}>
+                      {t('Only {n} {unit} in stock', { n: line.variant.stock_base, unit: line.product.units[0]?.name_km || line.product.units[0]?.name_en || '' })}
                     </p>
                   )}
                 </div>
@@ -697,7 +797,7 @@ export default function POS() {
           })}
           {!cart.length && (
             <p className="py-16 text-center text-sm text-slate-400">
-              Scan a barcode or tap a product to start.
+              {t('Scan a barcode or tap a product to start.')}
             </p>
           )}
         </div>
@@ -705,11 +805,11 @@ export default function POS() {
         {/* Totals */}
         <div className="space-y-2 border-t border-slate-100 p-4 text-sm">
           <div className="flex justify-between text-slate-600">
-            <span>Subtotal</span>
+            <span>{t('Subtotal')}</span>
             <span>{formatUsd(subtotal)}</span>
           </div>
           <div className="flex items-center justify-between text-slate-600">
-            <span>Discount ($)</span>
+            <span>{t('Discount ($)')}</span>
             <input
               type="number"
               min={0}
@@ -721,7 +821,7 @@ export default function POS() {
             />
           </div>
           <div className="flex items-end justify-between pt-1">
-            <span className="font-bold text-slate-900">Total</span>
+            <span className="font-bold text-slate-900">{t('Total')}</span>
             <div className="text-right">
               <p className="text-2xl font-bold text-slate-900">{formatUsd(total)}</p>
               <p className="text-sm font-semibold text-slate-500">
@@ -730,7 +830,7 @@ export default function POS() {
             </div>
           </div>
           <p className="text-xs text-slate-400">
-            Rate: $1 = {buyRate.toLocaleString()}៛ (pay) / {sellRate.toLocaleString()}៛ (change)
+            {t('Rate: $1 = {buy}៛ (pay) / {sell}៛ (change)', { buy: buyRate.toLocaleString(), sell: sellRate.toLocaleString() })}
           </p>
           <button
             onClick={() => {
@@ -740,7 +840,7 @@ export default function POS() {
             disabled={!cart.length || stockProblems.length > 0}
             className="w-full rounded-xl bg-emerald-600 py-3.5 text-lg font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
           >
-            Pay (F9)
+            {t('Pay (F9)')}
           </button>
         </div>
       </section>
@@ -749,21 +849,26 @@ export default function POS() {
       {confirmClearOpen && (
         <ConfirmDialog
           danger
-          title="Clear the cart?"
+          title={t('Clear the cart?')}
           message={
-            <>
-              This removes all <b>{cart.length}</b> line{cart.length === 1 ? '' : 's'} ({itemCount} item
-              {itemCount === 1 ? '' : 's'}, {formatUsd(total)}) from the cart.
-            </>
+            t('This removes all {lines} line(s) ({items} item(s), {total}) from the cart.', {
+              lines: cart.length,
+              items: itemCount,
+              total: formatUsd(total),
+            })
           }
-          confirmLabel="Yes, clear cart"
-          cancelLabel="Keep items"
+          confirmLabel={t('Yes, clear cart')}
+          cancelLabel={t('Keep items')}
           onConfirm={() => {
             setCart([])
             setDiscount('')
             if (onlineOrder) {
               setCustomerId(null)
               leaveOnlineOrder()
+            }
+            if (editing) {
+              setCustomerId(null)
+              leaveEditing()
             }
             setConfirmClearOpen(false)
           }}
@@ -805,19 +910,21 @@ export default function POS() {
           error={saleError}
           onConfirm={handleConfirmPayment}
           onClose={() => setPaymentOpen(false)}
+          alreadyPaidUsd={editing?.paid ?? 0}
+          editingInvoice={editing?.invoice_no}
         />
       )}
 
       {closingShift && (
         <CloseShiftModal
           shiftId={shift.id}
-          warning={cart.length ? `There ${cart.length === 1 ? 'is 1 item' : `are ${cart.length} items`} in the cart. They will be kept, but you need to open a new shift to sell them.` : undefined}
+          warning={cart.length ? t('There are {n} item(s) in the cart. They will be kept, but you need to open a new shift to sell them.', { n: cart.length }) : undefined}
           onClosed={(summary) => {
             const fmt = (d: string | null, f: (v: string) => string) =>
-              d == null || Number(d) === 0 ? 'matches' : Number(d) > 0 ? `over ${f(d)}` : `short ${f(String(-Number(d)))}`
+              d == null || Number(d) === 0 ? t('matches') : Number(d) > 0 ? t('over {amount}', { amount: f(d) }) : t('short {amount}', { amount: f(String(-Number(d))) })
             setClosingShift(false)
             setClosedNote(
-              `Shift closed. Dollars ${fmt(summary.cash.USD.difference, formatUsd)}, riel ${fmt(summary.cash.KHR.difference, formatKhr)}.`
+              t('Shift closed. Dollars {usd}, riel {khr}.', { usd: fmt(summary.cash.USD.difference, formatUsd), khr: fmt(summary.cash.KHR.difference, formatKhr) })
             )
             setShift(null)
           }}
@@ -852,6 +959,7 @@ function PriceInput({
   // The parent re-mounts this input (via key) whenever the price changes,
   // so the draft always starts from the current price.
   // Show cents (1.20), keep extra digits only when the price has them (0.125)
+  const t = useT()
   const shown = Math.round(value * 100) === value * 100 ? value.toFixed(2) : String(value)
   const [draft, setDraft] = useState(shown)
 
@@ -871,7 +979,7 @@ function PriceInput({
       className={`flex items-center rounded border px-1.5 py-0.5 focus-within:border-blue-500 ${
         custom ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-200 text-slate-600'
       }`}
-      title="Change price for this sale"
+      title={t('Change price for this sale')}
     >
       $
       <input
@@ -895,6 +1003,7 @@ function PriceInput({
 }
 
 function OpenShiftCard({ onOpened }: { onOpened: (shift: Shift) => void }) {
+  const t = useT()
   const [usd, setUsd] = useState('')
   const [khr, setKhr] = useState('')
   const [saving, setSaving] = useState(false)
@@ -906,7 +1015,7 @@ function OpenShiftCard({ onOpened }: { onOpened: (shift: Shift) => void }) {
     try {
       onOpened(await posService.openShift(Number(usd) || 0, Number(khr) || 0))
     } catch (err) {
-      setError(errorMessage(err, 'Could not open shift.'))
+      setError(errorMessage(err, t('Could not open shift.')))
     } finally {
       setSaving(false)
     }
@@ -914,9 +1023,9 @@ function OpenShiftCard({ onOpened }: { onOpened: (shift: Shift) => void }) {
 
   return (
     <div className="mx-auto max-w-sm rounded-2xl border border-slate-200 bg-white p-6">
-      <h2 className="text-lg font-bold text-slate-900">Open your shift</h2>
-      <p className="mt-1 text-sm text-slate-500">Count the cash in the drawer before you start selling.</p>
-      <label className="mt-4 block text-sm font-semibold text-slate-700">Opening cash USD ($)</label>
+      <h2 className="text-lg font-bold text-slate-900">{t('Open your shift')}</h2>
+      <p className="mt-1 text-sm text-slate-500">{t('Count the cash in the drawer before you start selling.')}</p>
+      <label className="mt-4 block text-sm font-semibold text-slate-700">{t('Opening cash USD ($)')}</label>
       <input
         type="number"
         min={0}
@@ -924,7 +1033,7 @@ function OpenShiftCard({ onOpened }: { onOpened: (shift: Shift) => void }) {
         onChange={(e) => setUsd(e.target.value)}
         className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-blue-500"
       />
-      <label className="mt-3 block text-sm font-semibold text-slate-700">Opening cash Riel (៛)</label>
+      <label className="mt-3 block text-sm font-semibold text-slate-700">{t('Opening cash Riel (៛)')}</label>
       <input
         type="number"
         min={0}
@@ -938,7 +1047,7 @@ function OpenShiftCard({ onOpened }: { onOpened: (shift: Shift) => void }) {
         disabled={saving}
         className="mt-5 w-full rounded-lg bg-blue-600 py-2.5 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
       >
-        {saving ? 'Opening…' : 'Open shift'}
+        {saving ? t('Opening…') : t('Open shift')}
       </button>
     </div>
   )

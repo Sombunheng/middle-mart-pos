@@ -20,6 +20,7 @@ export const PAGE_PERMISSION: Record<string, string> = {
   '/shifts': 'shifts.view',
   '/payments': 'payments.view',
   '/reports': 'reports.view',
+  '/staff': 'staff.manage',
 }
 
 /** Permission needed for a path like "/products/12" (uses its first part). */

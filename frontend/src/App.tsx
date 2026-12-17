@@ -42,6 +42,8 @@ import Users from './pages/Users'
 import Attendance from './pages/Attendance'
 import AttendanceDisplay from './pages/AttendanceDisplay'
 import Attend from './pages/Attend'
+import MyWork from './pages/MyWork'
+import StaffPayroll from './pages/StaffPayroll'
 
 const modulePaths = [
   'pos',
@@ -61,6 +63,8 @@ const modulePaths = [
   'payments',
   'reports',
   'attendance',
+  'my-work',
+  'staff',
   'users',
   'settings',
 ]
@@ -139,6 +143,10 @@ export default function App() {
                     ? <OnlineOrders />
                     : path === 'attendance'
                     ? <Attendance />
+                    : path === 'my-work'
+                    ? <MyWork />
+                    : path === 'staff'
+                    ? <StaffPayroll />
                     : <PlaceholderPage />
                 }
               />

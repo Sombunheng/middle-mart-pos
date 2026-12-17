@@ -4,6 +4,7 @@ import type { Category } from '../../types/category'
 import type { Unit } from '../../types/unit'
 
 import ProductForm, { type ImageChange } from './ProductForm'
+import { useT } from '../../i18n'
 
 interface ProductModalProps {
   product?: Product | null
@@ -20,6 +21,7 @@ export default function ProductModal({
   onSubmit,
   onClose,
 }: ProductModalProps) {
+  const t = useT()
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
 
@@ -28,7 +30,7 @@ export default function ProductModal({
         {/* Modal Header */}
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white p-6">
           <h2 className="text-xl font-semibold text-slate-800">
-            {product ? 'Edit Product' : 'Add Product'}
+            {product ? t('Edit Product') : t('Add Product')}
           </h2>
 
           <button

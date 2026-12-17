@@ -24,12 +24,13 @@ import type { ProductCreate, ProductDetail as Detail, SellingSetup, StockHistory
 import type { Category } from '../types/category'
 import type { Unit } from '../types/unit'
 import { formatUsd } from '../utils/money'
+import { dateLocale, translate, useT } from '../i18n'
 
 const MOVE_LABEL: Record<StockHistoryRow['type'], { text: string; className: string }> = {
-  purchase: { text: 'Purchase · ទិញចូល', className: 'bg-blue-50 text-blue-700' },
-  sale: { text: 'Sale · លក់', className: 'bg-slate-100 text-slate-700' },
-  return: { text: 'Return · ត្រឡប់', className: 'bg-violet-50 text-violet-700' },
-  adjustment: { text: 'Adjust · កែតម្រូវ', className: 'bg-amber-50 text-amber-700' },
+  purchase: { text: 'Purchase', className: 'bg-blue-50 text-blue-700' },
+  sale: { text: 'Sale', className: 'bg-slate-100 text-slate-700' },
+  return: { text: 'Return', className: 'bg-violet-50 text-violet-700' },
+  adjustment: { text: 'Adjust', className: 'bg-amber-50 text-amber-700' },
 }
 
 // Up to 4 decimals, but at least 2 ($0.1875, $0.50)
@@ -43,6 +44,7 @@ function usd(value: string | number | null): string {
 }
 
 export default function ProductDetail() {
+  const t = useT()
   const { id } = useParams()
   const productId = Number(id)
 
@@ -57,7 +59,7 @@ export default function ProductDetail() {
 
   const load = useCallback(async () => {
     if (!Number.isInteger(productId) || productId <= 0) {
-      setError('Product not found.')
+      setError(translate('Product not found.'))
       setLoading(false)
       return
     }
@@ -66,7 +68,7 @@ export default function ProductDetail() {
     try {
       setDetail(await productService.getDetail(productId, historyLimit))
     } catch (err) {
-      setError(apiError(err, 'Could not load this product.'))
+      setError(apiError(err, translate('Could not load this product.')))
     } finally {
       setLoading(false)
     }
@@ -85,7 +87,7 @@ export default function ProductDetail() {
       }
       setEditing(true)
     } catch (err) {
-      setError(apiError(err, 'Could not load categories and units.'))
+      setError(apiError(err, translate('Could not load categories and units.')))
     }
   }
 
@@ -96,7 +98,7 @@ export default function ProductDetail() {
   }
 
   if (loading && !detail) {
-    return <div className="py-20 text-center text-sm text-slate-400">Loading product…</div>
+    return <div className="py-20 text-center text-sm text-slate-400">{t('Loading product…')}</div>
   }
 
   if (error && !detail) {
@@ -104,7 +106,7 @@ export default function ProductDetail() {
       <div className="py-20 text-center">
         <p className="text-sm text-red-600">{error}</p>
         <Link to="/products" className="mt-3 inline-block text-sm font-semibold text-blue-600">
-          ← Back to products
+          {t('← Back to products')}
         </Link>
       </div>
     )
@@ -124,7 +126,7 @@ export default function ProductDetail() {
       {/* ---------- Header ---------- */}
       <div>
         <Link to="/products" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-blue-600">
-          <ArrowLeft size={16} /> Products
+          <ArrowLeft size={16} /> {t('Products')}
         </Link>
 
         <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -153,14 +155,14 @@ export default function ProductDetail() {
                     product.is_active ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'
                   }`}
                 >
-                  {product.is_active ? 'Active' : 'Inactive'}
+                  {product.is_active ? translate('Active') : translate('Inactive')}
                 </span>
                 {product.setup_issue ? (
                   <span className="rounded-full bg-amber-50 px-2.5 py-1 font-medium text-amber-700">
-                    Can&apos;t sell: {product.setup_issue}
+                    {t("Can't sell: {reason}", { reason: product.setup_issue })}
                   </span>
                 ) : (
-                  <span className="rounded-full bg-blue-50 px-2.5 py-1 font-medium text-blue-700">Ready to sell</span>
+                  <span className="rounded-full bg-blue-50 px-2.5 py-1 font-medium text-blue-700">{t('Ready to sell')}</span>
                 )}
               </div>
             </div>
@@ -171,7 +173,7 @@ export default function ProductDetail() {
               onClick={load}
               disabled={loading}
               className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50"
-              aria-label="Refresh"
+              aria-label={t('Refresh')}
             >
               <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
             </button>
@@ -179,7 +181,7 @@ export default function ProductDetail() {
               onClick={openEdit}
               className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 sm:flex-none"
             >
-              <Edit size={17} /> Edit product
+              <Edit size={17} /> {t('Edit product')}
             </button>
           </div>
         </div>
@@ -192,18 +194,18 @@ export default function ProductDetail() {
         <div className="space-y-2">
           {lossUnits.length > 0 && (
             <Warning>
-              Selling below cost:{' '}
+              {t('Selling below cost:')}{' '}
               {lossUnits.map((u) => (
                 <b key={u.product_unit_id} className="mr-2">
-                  {u.unit.name_km || u.unit.name_en} ({usd(u.price_usd)} &lt; cost {usd(u.cost_usd)})
+                  {u.unit.name_km || u.unit.name_en} ({t('{price} < cost {cost}', { price: usd(u.price_usd), cost: usd(u.cost_usd) })})
                 </b>
               ))}
-              — check the price in Edit product.
+              {t('— check the price in Edit product.')}
             </Warning>
           )}
           {lowCount > 0 && (
             <Warning>
-              {lowCount} flavor{lowCount > 1 ? 's are' : ' is'} at or below the minimum stock.
+              {t('{n} flavor(s) at or below the minimum stock.', { n: lowCount })}
             </Warning>
           )}
         </div>
@@ -213,24 +215,24 @@ export default function ProductDetail() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat
           icon={<Boxes size={20} />}
-          label="In stock"
+          label={t('In stock')}
           value={`${detail.total_stock_base.toLocaleString()}`}
-          sub={`${baseName} · ${activeVariants.length} flavor${activeVariants.length === 1 ? '' : 's'}`}
+          sub={`${baseName} · ${activeVariants.length === 1 ? t('1 flavor') : t('{n} flavors', { n: activeVariants.length })}`}
           tone={lowCount ? 'text-red-600' : 'text-slate-900'}
         />
         <Stat
           icon={<TrendingUp size={20} />}
-          label="Sold (30 days)"
+          label={t('Sold (30 days)')}
           value={detail.sales_30_days.qty_base.toLocaleString()}
-          sub={`${baseName} · ${formatUsd(detail.sales_30_days.revenue_usd)} · ${detail.sales_30_days.invoices} invoices`}
+          sub={`${baseName} · ${formatUsd(detail.sales_30_days.revenue_usd)} · ${t('{n} invoices', { n: detail.sales_30_days.invoices })}`}
         />
         <Stat
-          label="Cost"
+          label={t('Cost')}
           value={usd(product.cost_usd)}
-          sub={`per ${baseName}`}
+          sub={t('per {unit}', { unit: baseName })}
         />
         <Stat
-          label="Sold (all time)"
+          label={t('Sold (all time)')}
           value={formatUsd(detail.sales_all_time.revenue_usd)}
           sub={`${detail.sales_all_time.qty_base.toLocaleString()} ${baseName}`}
         />
@@ -238,18 +240,18 @@ export default function ProductDetail() {
 
       <div className="grid gap-6 xl:grid-cols-2">
         {/* ---------- Units & prices ---------- */}
-        <Card icon={<Layers size={18} />} title="Units & prices" subtitle="តម្លៃលក់">
+        <Card icon={<Layers size={18} />} title={t('Units & prices')}>
           {detail.units.length === 0 ? (
-            <Empty>No selling units yet. Use Edit product to add a price.</Empty>
+            <Empty>{t('No selling units yet. Use Edit product to add a price.')}</Empty>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 text-xs text-slate-500">
-                    <th className="px-4 py-3">Unit</th>
-                    <th className="px-4 py-3 text-right">Price</th>
-                    <th className="hidden px-4 py-3 text-right sm:table-cell">Cost</th>
-                    <th className="px-4 py-3 text-right">Profit</th>
+                    <th className="px-4 py-3">{t('Unit')}</th>
+                    <th className="px-4 py-3 text-right">{t('Price')}</th>
+                    <th className="hidden px-4 py-3 text-right sm:table-cell">{t('Cost')}</th>
+                    <th className="px-4 py-3 text-right">{t('Profit')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -282,9 +284,9 @@ export default function ProductDetail() {
         </Card>
 
         {/* ---------- Flavors ---------- */}
-        <Card icon={<Barcode size={18} />} title="Flavors & stock" subtitle="រសជាតិ និងស្តុក">
+        <Card icon={<Barcode size={18} />} title={t('Flavors & stock')}>
           {detail.variants.length === 0 ? (
-            <Empty>No flavors yet. Use Edit product to add one.</Empty>
+            <Empty>{t('No flavors yet. Use Edit product to add one.')}</Empty>
           ) : (
             <ul className="divide-y divide-slate-50">
               {detail.variants.map((v) => (
@@ -292,10 +294,10 @@ export default function ProductDetail() {
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-slate-800">
                       {v.name}
-                      {!v.is_active && <span className="ml-2 text-xs font-normal text-slate-500">(hidden)</span>}
+                      {!v.is_active && <span className="ml-2 text-xs font-normal text-slate-500">{t('(hidden)')}</span>}
                     </p>
                     <p className="truncate font-mono text-xs text-slate-500">
-                      {v.barcode || 'No barcode'} · {v.sku}
+                      {v.barcode || translate('No barcode')} · {v.sku}
                     </p>
                   </div>
                   <div className="text-right">
@@ -304,9 +306,9 @@ export default function ProductDetail() {
                     </p>
                     <p className="text-xs text-slate-400">
                       {v.low_stock ? (
-                        <span className="font-semibold text-red-500">Low (min {v.min_stock_base})</span>
+                        <span className="font-semibold text-red-500">{t('Low (min {n})', { n: v.min_stock_base })}</span>
                       ) : (
-                        `min ${v.min_stock_base}`
+                        t('min {n}', { n: v.min_stock_base })
                       )}
                     </p>
                   </div>
@@ -318,9 +320,9 @@ export default function ProductDetail() {
       </div>
 
       {/* ---------- Stock history ---------- */}
-      <Card icon={<History size={18} />} title="Stock history" subtitle="ប្រវត្តិស្តុក">
+      <Card icon={<History size={18} />} title={t('Stock history')}>
         {detail.stock_history.length === 0 ? (
-          <Empty>No stock movements yet.</Empty>
+          <Empty>{t('No stock movements yet.')}</Empty>
         ) : (
           <>
             <ul className="divide-y divide-slate-50">
@@ -329,9 +331,9 @@ export default function ProductDetail() {
                 return (
                   <li key={h.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
                     <span className="w-full text-xs text-slate-400 sm:w-36">
-                      {new Date(h.created_at).toLocaleString()}
+                      {new Date(h.created_at).toLocaleString(dateLocale())}
                     </span>
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${label.className}`}>{label.text}</span>
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${label.className}`}>{t(label.text)}</span>
                     <span className="min-w-0 flex-1 text-slate-700">
                       <b>{h.variant_name}</b>
                       {h.note && <span className="text-slate-500"> · {h.note}</span>}
@@ -352,7 +354,7 @@ export default function ProductDetail() {
                   disabled={loading}
                   className="text-sm font-semibold text-blue-600 hover:text-blue-700 disabled:opacity-50"
                 >
-                  {loading ? 'Loading…' : 'Show more'}
+                  {loading ? translate('Loading…') : translate('Show more')}
                 </button>
               </div>
             )}

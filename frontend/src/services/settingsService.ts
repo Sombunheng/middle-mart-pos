@@ -13,6 +13,12 @@ export const settingsService = {
     return response.data
   },
 
+  // Admins only: allow or block selling items that are out of stock
+  setAllowNegativeStock: async (allow: boolean): Promise<ShopSettings> => {
+    const response = await api.put<ShopSettings>('/settings/stock', { allow_negative_stock: allow })
+    return response.data
+  },
+
   // Newest first
   getRates: async (): Promise<ExchangeRate[]> => {
     const response = await api.get<ExchangeRate[]>('/exchange-rates/')

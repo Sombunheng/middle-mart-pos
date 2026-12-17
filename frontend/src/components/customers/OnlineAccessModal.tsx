@@ -3,6 +3,7 @@ import { Check, Copy, Globe, KeyRound, RefreshCw, X } from 'lucide-react'
 
 import { apiError, customerService } from '../../services/customerService'
 import type { Customer } from '../../types/customer'
+import { translate, useT } from '../../i18n'
 
 interface Props {
   customer: Customer
@@ -22,6 +23,7 @@ function randomPassword(): string {
  * Customers can't sign up themselves; they ask the shop, e.g. on Telegram.
  */
 export default function OnlineAccessModal({ customer, onChanged, onClose }: Props) {
+  const t = useT()
   const hasAccount = !!customer.has_online_account
   // Whether the account existed when this popup opened (for the success message)
   const [hadAccount] = useState(hasAccount)
@@ -43,13 +45,13 @@ export default function OnlineAccessModal({ customer, onChanged, onClose }: Prop
       const updated = await customerService.setOnlinePassword(customer.id, password)
       onChanged(updated)
       setSent(
-        `Hello ${customer.name}, your online shop account is ready.\n` +
-          `Website: ${shopUrl}\n` +
-          `Phone: ${customer.phone}\n` +
-          `Password: ${password}`
+        translate('Hello {name}, your online shop account is ready.', { name: customer.name }) + '\n' +
+          translate('Website: {url}', { url: shopUrl }) + '\n' +
+          translate('Phone: {phone}', { phone: customer.phone ?? '' }) + '\n' +
+          translate('Password: {password}', { password })
       )
     } catch (err) {
-      setError(apiError(err, 'Could not save the password.'))
+      setError(apiError(err, translate('Could not save the password.')))
     } finally {
       setSaving(false)
     }
@@ -62,7 +64,7 @@ export default function OnlineAccessModal({ customer, onChanged, onClose }: Prop
       onChanged(await customerService.removeOnlineAccess(customer.id))
       onClose()
     } catch (err) {
-      setError(apiError(err, 'Could not remove online access.'))
+      setError(apiError(err, translate('Could not remove online access.')))
       setSaving(false)
     }
   }
@@ -73,7 +75,7 @@ export default function OnlineAccessModal({ customer, onChanged, onClose }: Prop
       await navigator.clipboard.writeText(sent)
       setCopied(true)
     } catch {
-      setError('Could not copy. Select the text and copy it yourself.')
+      setError(translate('Could not copy. Select the text and copy it yourself.'))
     }
   }
 
@@ -82,17 +84,17 @@ export default function OnlineAccessModal({ customer, onChanged, onClose }: Prop
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Online shop access"
+        aria-label={t('Online shop access')}
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-md rounded-2xl bg-white shadow-xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-5">
           <div>
             <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-              <Globe size={20} className="text-blue-600" /> Online shop access
+              <Globe size={20} className="text-blue-600" /> {t('Online shop access')}
             </h2>
             <p className="mt-0.5 text-sm text-slate-500">
-              {customer.name} · {customer.phone || 'no phone'}
+              {customer.name} · {customer.phone || t('no phone')}
             </p>
           </div>
           <button onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100">
@@ -103,9 +105,9 @@ export default function OnlineAccessModal({ customer, onChanged, onClose }: Prop
         {sent ? (
           <div className="space-y-4 p-5">
             <p className="flex items-center gap-2 font-semibold text-emerald-700">
-              <Check size={18} /> {hadAccount ? 'Password changed' : 'Account created'}
+              <Check size={18} /> {hadAccount ? t('Password changed') : t('Account created')}
             </p>
-            <p className="text-sm text-slate-600">Send this to the customer on Telegram. The password is not shown again.</p>
+            <p className="text-sm text-slate-600">{t('Send this to the customer on Telegram. The password is not shown again.')}</p>
             <pre className="whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-3 font-sans text-sm text-slate-800">
               {sent}
             </pre>
@@ -115,19 +117,19 @@ export default function OnlineAccessModal({ customer, onChanged, onClose }: Prop
                 onClick={copy}
                 className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
               >
-                {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Copied' : 'Copy message'}
+                {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? t('Copied') : t('Copy message')}
               </button>
               <button onClick={onClose} className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm text-slate-600">
-                Done
+                {t('Done')}
               </button>
             </div>
           </div>
         ) : !customer.phone ? (
           <div className="p-5 text-sm text-slate-600">
-            Customers sign in with their phone number. Edit this customer and add a phone number first.
+            {t('Customers sign in with their phone number. Edit this customer and add a phone number first.')}
           </div>
         ) : !customer.is_active ? (
-          <div className="p-5 text-sm text-slate-600">This customer is deactivated. Activate them first.</div>
+          <div className="p-5 text-sm text-slate-600">{t('This customer is deactivated. Activate them first.')}</div>
         ) : (
           <form onSubmit={submit} className="space-y-4 p-5">
             <p
@@ -136,13 +138,13 @@ export default function OnlineAccessModal({ customer, onChanged, onClose }: Prop
               }`}
             >
               {hasAccount
-                ? 'This customer can sign in to the online shop. Set a new password if they forgot it — they will be signed out everywhere.'
-                : 'This customer can’t sign in yet. Set a password to create their online account.'}
+                ? translate('This customer can sign in to the online shop. Set a new password if they forgot it — they will be signed out everywhere.')
+                : translate('This customer can’t sign in yet. Set a password to create their online account.')}
             </p>
 
             <label className="block">
               <span className="mb-1 block text-sm font-medium text-slate-700">
-                {hasAccount ? 'New password' : 'Password'}
+                {hasAccount ? translate('New password') : translate('Password')}
               </span>
               <div className="flex gap-2">
                 <input
@@ -160,15 +162,15 @@ export default function OnlineAccessModal({ customer, onChanged, onClose }: Prop
                 <button
                   type="button"
                   onClick={() => setPassword(randomPassword())}
-                  title="Make a new random password"
-                  aria-label="Make a new random password"
+                  title={t('Make a new random password')}
+                  aria-label={t('Make a new random password')}
                   className="rounded-lg border border-slate-200 px-3 text-slate-500 hover:bg-slate-50"
                 >
                   <RefreshCw size={16} />
                 </button>
               </div>
               <span className="mt-1 block text-xs text-slate-400">
-                At least 6 characters. They sign in with <b>{customer.phone}</b> and this password.
+                {t('At least 6 characters. They sign in with {phone} and this password.', { phone: customer.phone ?? '' })}
               </span>
             </label>
 
@@ -180,20 +182,20 @@ export default function OnlineAccessModal({ customer, onChanged, onClose }: Prop
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
             >
               <KeyRound size={16} />
-              {saving ? 'Saving…' : hasAccount ? 'Set new password' : 'Create online account'}
+              {saving ? t('Saving…') : hasAccount ? t('Set new password') : t('Create online account')}
             </button>
 
             {hasAccount &&
               (confirmRemove ? (
                 <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-                  <p>Turn off online sign-in for {customer.name}? Their orders and history are kept.</p>
+                  <p>{t('Turn off online sign-in for {name}? Their orders and history are kept.', { name: customer.name })}</p>
                   <div className="mt-2 flex gap-2">
                     <button
                       type="button"
                       onClick={() => setConfirmRemove(false)}
                       className="flex-1 rounded-lg border border-slate-200 bg-white py-2 text-slate-600"
                     >
-                      Keep access
+                      {t('Keep access')}
                     </button>
                     <button
                       type="button"
@@ -201,7 +203,7 @@ export default function OnlineAccessModal({ customer, onChanged, onClose }: Prop
                       onClick={remove}
                       className="flex-1 rounded-lg bg-red-600 py-2 font-semibold text-white disabled:opacity-50"
                     >
-                      Yes, remove access
+                      {t('Yes, remove access')}
                     </button>
                   </div>
                 </div>
@@ -211,7 +213,7 @@ export default function OnlineAccessModal({ customer, onChanged, onClose }: Prop
                   onClick={() => setConfirmRemove(true)}
                   className="w-full text-center text-sm font-semibold text-red-600 hover:underline"
                 >
-                  Remove online access…
+                  {t('Remove online access…')}
                 </button>
               ))}
           </form>

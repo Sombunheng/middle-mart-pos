@@ -23,6 +23,7 @@ import CustomerFormModal from '../components/customers/CustomerFormModal'
 import LocationQrModal from '../components/customers/LocationQrModal'
 import OnlineAccessModal from '../components/customers/OnlineAccessModal'
 import { formatUsd } from '../utils/money'
+import { translate, useT } from '../i18n'
 
 type StatusFilter = 'all' | 'active' | 'inactive'
 
@@ -32,6 +33,7 @@ type PendingAction =
   | { kind: 'delete'; customer: Customer }
 
 export default function Customers() {
+  const t = useT()
   const { can } = useAuth()
   const canDelete = can('customers.delete')
   // Matches the server: only admin and manager give online shop logins
@@ -76,7 +78,7 @@ export default function Customers() {
       setResult(data)
     } catch (err) {
       if (id !== requestId.current) return
-      setError(apiError(err, 'Failed to load customers.'))
+      setError(apiError(err, translate('Failed to load customers.')))
     } finally {
       if (id === requestId.current) setLoading(false)
     }
@@ -105,10 +107,10 @@ export default function Customers() {
   const handleSave = async (data: CustomerInput) => {
     if (formCustomer) {
       await customerService.update(formCustomer.id, data)
-      setNotice({ type: 'ok', text: `Updated ${data.name}.` })
+      setNotice({ type: 'ok', text: translate('Updated {name}.', { name: data.name }) })
     } else {
       await customerService.create(data)
-      setNotice({ type: 'ok', text: `Added ${data.name}.` })
+      setNotice({ type: 'ok', text: translate('Added {name}.', { name: data.name }) })
     }
     setFormCustomer(undefined)
     await loadCustomers()
@@ -121,7 +123,7 @@ export default function Customers() {
     try {
       if (kind === 'delete') {
         await customerService.remove(customer.id)
-        setNotice({ type: 'ok', text: `Deleted ${customer.name}.` })
+        setNotice({ type: 'ok', text: translate('Deleted {name}.', { name: customer.name }) })
       } else {
         await customerService.setActive(customer.id, kind === 'activate')
         setNotice({
@@ -131,7 +133,7 @@ export default function Customers() {
       }
       await loadCustomers()
     } catch (err) {
-      setNotice({ type: 'error', text: apiError(err, 'Something went wrong.') })
+      setNotice({ type: 'error', text: apiError(err, translate('Something went wrong.')) })
     } finally {
       setWorking(false)
       setPending(null)
@@ -149,23 +151,23 @@ export default function Customers() {
       {/* Heading */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Customers</h1>
-          <p className="mt-1 text-sm text-slate-500">Customer details, credit limits and home locations.</p>
+          <h1 className="text-2xl font-bold text-slate-900">{t('Customers')}</h1>
+          <p className="mt-1 text-sm text-slate-500">{t('Customer details, credit limits and home locations.')}</p>
         </div>
         <button
           onClick={() => setFormCustomer(null)}
           className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
         >
-          <Plus size={18} /> Add Customer
+          <Plus size={18} /> {t('Add Customer')}
         </button>
       </div>
 
       {/* Summary */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatCard label="Total Customers" value={result?.total_all} icon={<Users size={20} />} />
-        <StatCard label="Active" value={result?.total_active} valueClass="text-emerald-600" />
-        <StatCard label="Inactive" value={result?.total_inactive} valueClass="text-red-500" />
-        <StatCard label="With home location" value={result?.total_with_map} valueClass="text-blue-600" />
+        <StatCard label={t('Total Customers')} value={result?.total_all} icon={<Users size={20} />} />
+        <StatCard label={t('Active')} value={result?.total_active} valueClass="text-emerald-600" />
+        <StatCard label={t('Inactive')} value={result?.total_inactive} valueClass="text-red-500" />
+        <StatCard label={t('With home location')} value={result?.total_with_map} valueClass="text-blue-600" />
       </div>
 
       {notice && (
@@ -184,9 +186,9 @@ export default function Customers() {
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col justify-between gap-4 border-b border-slate-100 p-4 sm:p-5 lg:flex-row lg:items-center">
           <div>
-            <h2 className="font-bold text-slate-800">Customer List</h2>
+            <h2 className="font-bold text-slate-800">{t('Customer List')}</h2>
             <p className="mt-1 text-xs text-slate-400">
-              {result ? `${result.total} customers found` : 'Loading…'}
+              {result ? t('{n} customers found', { n: result.total }) : t('Loading…')}
             </p>
           </div>
 
@@ -196,7 +198,7 @@ export default function Customers() {
               <input
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search name, phone or address…"
+                placeholder={t('Search name, phone or address…')}
                 className="w-full text-sm outline-none"
               />
             </div>
@@ -207,36 +209,36 @@ export default function Customers() {
                 setPage(1)
               }}
               className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none"
-              aria-label="Status"
+              aria-label={t('Status')}
             >
-              <option value="all">All Status</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="all">{t('All Status')}</option>
+              <option value="active">{t('Active')}</option>
+              <option value="inactive">{t('Inactive')}</option>
             </select>
             <button
               onClick={loadCustomers}
               disabled={loading}
               className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50"
             >
-              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> Refresh
+              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> {t('Refresh')}
             </button>
           </div>
         </div>
 
         {loading && !result ? (
-          <div className="py-16 text-center text-sm text-slate-400">Loading customers…</div>
+          <div className="py-16 text-center text-sm text-slate-400">{t('Loading customers…')}</div>
         ) : error ? (
           <div className="p-8 text-center">
             <p className="text-sm text-red-600">{error}</p>
             <button onClick={loadCustomers} className="mt-3 text-sm font-semibold text-blue-600">
-              Try again
+              {t('Try again')}
             </button>
           </div>
         ) : customers.length === 0 ? (
           <div className="py-16 text-center">
             <Users size={40} className="mx-auto text-slate-300" />
-            <p className="mt-3 font-medium text-slate-600">No customers found</p>
-            <p className="mt-1 text-sm text-slate-400">Try another search or add a new customer.</p>
+            <p className="mt-3 font-medium text-slate-600">{t('No customers found')}</p>
+            <p className="mt-1 text-sm text-slate-400">{t('Try another search or add a new customer.')}</p>
           </div>
         ) : (
           <div className={loading ? 'pointer-events-none opacity-60 transition-opacity' : ''}>
@@ -254,7 +256,7 @@ export default function Customers() {
                       )}
                       {c.address && <p className="mt-1 line-clamp-2 text-xs text-slate-500">{c.address}</p>}
                       <p className="mt-1 text-xs text-slate-500">
-                        Credit limit: <b className="text-slate-700">{formatUsd(c.credit_limit_usd)}</b>
+                        {t('Credit limit:')} <b className="text-slate-700">{formatUsd(c.credit_limit_usd)}</b>
                       </p>
                     </div>
                     <StatusBadge active={c.is_active} />
@@ -278,12 +280,12 @@ export default function Customers() {
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50 text-xs text-slate-500">
-                    <th className="px-5 py-4">Customer</th>
-                    <th className="hidden px-5 py-4 lg:table-cell">Address</th>
-                    <th className="px-5 py-4 text-right">Credit limit</th>
-                    <th className="px-5 py-4">Home location</th>
-                    <th className="px-5 py-4">Status</th>
-                    <th className="px-5 py-4 text-right">Actions</th>
+                    <th className="px-5 py-4">{t('Customer')}</th>
+                    <th className="hidden px-5 py-4 lg:table-cell">{t('Address')}</th>
+                    <th className="px-5 py-4 text-right">{t('Credit limit')}</th>
+                    <th className="px-5 py-4">{t('Home location')}</th>
+                    <th className="px-5 py-4">{t('Status')}</th>
+                    <th className="px-5 py-4 text-right">{t('Actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -294,10 +296,10 @@ export default function Customers() {
                           {c.name}
                           {c.has_online_account && (
                             <span
-                              title="Can sign in to the online shop"
+                              title={t('Can sign in to the online shop')}
                               className="inline-flex items-center gap-0.5 rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700"
                             >
-                              <Globe size={10} /> Online
+                              <Globe size={10} /> {t('Online')}
                             </span>
                           )}
                         </p>
@@ -324,8 +326,8 @@ export default function Customers() {
                             <button
                               onClick={() => setOnlineCustomer(c)}
                               className={`rounded-lg p-2 hover:bg-slate-100 ${c.has_online_account ? 'text-blue-600' : 'text-slate-400'}`}
-                              title={c.has_online_account ? 'Online shop login' : 'Create online shop login'}
-                              aria-label={`Online shop login for ${c.name}`}
+                              title={c.has_online_account ? translate('Online shop login') : translate('Create online shop login')}
+                              aria-label={t('Online shop login for {name}', { name: c.name })}
                             >
                               <Globe size={17} />
                             </button>
@@ -388,36 +390,36 @@ export default function Customers() {
           danger={pending.kind !== 'activate'}
           title={
             pending.kind === 'delete'
-              ? 'Delete this customer?'
+              ? translate('Delete this customer?')
               : pending.kind === 'deactivate'
-                ? 'Deactivate this customer?'
-                : 'Activate this customer?'
+                ? translate('Deactivate this customer?')
+                : translate('Activate this customer?')
           }
           message={
             pending.kind === 'delete' ? (
               <>
-                <b>{pending.customer.name}</b> will be removed permanently. Customers with sales or debt
-                history can't be deleted — deactivate them instead.
+                <b>{pending.customer.name}</b>{' '}
+                {translate("will be removed permanently. Customers with sales or debt history can't be deleted — deactivate them instead.")}
               </>
             ) : pending.kind === 'deactivate' ? (
               <>
-                <b>{pending.customer.name}</b> will no longer appear in the POS customer list. Their history is
-                kept and you can activate them again later.
+                <b>{pending.customer.name}</b>{' '}
+                {translate('will no longer appear in the POS customer list. Their history is kept and you can activate them again later.')}
               </>
             ) : (
               <>
-                <b>{pending.customer.name}</b> will appear in the POS customer list again.
+                <b>{pending.customer.name}</b> {translate('will appear in the POS customer list again.')}
               </>
             )
           }
           confirmLabel={
             working
-              ? 'Working…'
+              ? translate('Working…')
               : pending.kind === 'delete'
-                ? 'Yes, delete'
+                ? translate('Yes, delete')
                 : pending.kind === 'deactivate'
-                  ? 'Yes, deactivate'
-                  : 'Yes, activate'
+                  ? translate('Yes, deactivate')
+                  : translate('Yes, activate')
           }
           onConfirm={runPending}
           onCancel={() => !working && setPending(null)}
@@ -460,7 +462,7 @@ function StatusBadge({ active }: { active: boolean }) {
         active ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'
       }`}
     >
-      {active ? 'Active' : 'Inactive'}
+      {active ? translate('Active') : translate('Inactive')}
     </span>
   )
 }
@@ -474,13 +476,14 @@ function LocationButton({
   onShow: (c: Customer) => void
   onAdd: () => void
 }) {
+  const t = useT()
   if (customer.map_url) {
     return (
       <button
         onClick={() => onShow(customer)}
         className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
       >
-        <QrCode size={15} /> Show QR
+        <QrCode size={15} /> {t('Show QR')}
       </button>
     )
   }
@@ -489,7 +492,7 @@ function LocationButton({
       onClick={onAdd}
       className="flex items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-500 hover:border-blue-400 hover:text-blue-600"
     >
-      <MapPin size={14} /> Add location
+      <MapPin size={14} /> {t('Add location')}
     </button>
   )
 }
@@ -507,6 +510,7 @@ function RowActions({
   onToggle: () => void
   onDelete: () => void
 }) {
+  const t = useT()
   const iconButton = 'rounded-lg p-2 hover:bg-slate-100'
   return (
     <>
@@ -516,8 +520,8 @@ function RowActions({
       <button
         onClick={onToggle}
         className={`${iconButton} ${customer.is_active ? 'text-amber-600' : 'text-emerald-600'}`}
-        title={customer.is_active ? 'Deactivate' : 'Activate'}
-        aria-label={`${customer.is_active ? 'Deactivate' : 'Activate'} ${customer.name}`}
+        title={customer.is_active ? translate('Deactivate') : translate('Activate')}
+        aria-label={`${customer.is_active ? translate('Deactivate') : translate('Activate')} ${customer.name}`}
       >
         <Power size={17} />
       </button>
@@ -525,8 +529,8 @@ function RowActions({
         <button
           onClick={onDelete}
           className={`${iconButton} text-red-500`}
-          title="Delete"
-          aria-label={`Delete ${customer.name}`}
+          title={t('Delete')}
+          aria-label={translate('Delete {name}', { name: customer.name })}
         >
           <Trash2 size={17} />
         </button>

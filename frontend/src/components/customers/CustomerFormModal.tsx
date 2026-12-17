@@ -5,6 +5,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import type { Customer, CustomerInput } from '../../types/customer'
 import { apiError } from '../../services/customerService'
 import { mapLinkFrom } from './mapLink'
+import { translate, useT } from '../../i18n'
 
 interface CustomerFormModalProps {
   customer: Customer | null // null = add new
@@ -13,6 +14,7 @@ interface CustomerFormModalProps {
 }
 
 export default function CustomerFormModal({ customer, onSave, onClose }: CustomerFormModalProps) {
+  const t = useT()
   const [name, setName] = useState(customer?.name ?? '')
   const [phone, setPhone] = useState(customer?.phone ?? '')
   const [address, setAddress] = useState(customer?.address ?? '')
@@ -33,7 +35,7 @@ export default function CustomerFormModal({ customer, onSave, onClose }: Custome
   const useCurrentLocation = () => {
     setLocationError('')
     if (!navigator.geolocation) {
-      setLocationError('This device cannot share its location.')
+      setLocationError(translate('This device cannot share its location.'))
       return
     }
     setLocating(true)
@@ -46,8 +48,8 @@ export default function CustomerFormModal({ customer, onSave, onClose }: Custome
         setLocating(false)
         setLocationError(
           err.code === err.PERMISSION_DENIED
-            ? 'Location permission was denied. Allow location for this site and try again.'
-            : 'Could not get the location. Try again, or paste a Google Maps link.'
+            ? translate('Location permission was denied. Allow location for this site and try again.')
+            : translate('Could not get the location. Try again, or paste a Google Maps link.')
         )
       },
       { enableHighAccuracy: true, timeout: 15000 }
@@ -59,16 +61,16 @@ export default function CustomerFormModal({ customer, onSave, onClose }: Custome
     setError('')
 
     if (!name.trim()) {
-      setError('Customer name is required.')
+      setError(translate('Customer name is required.'))
       return
     }
     const limit = Number(creditLimit)
     if (!Number.isFinite(limit) || limit < 0) {
-      setError('Credit limit must be 0 or more.')
+      setError(translate('Credit limit must be 0 or more.'))
       return
     }
     if (mapInvalid) {
-      setError('The home location is not a Google Maps link or GPS numbers.')
+      setError(translate('The home location is not a Google Maps link or GPS numbers.'))
       return
     }
 
@@ -82,7 +84,7 @@ export default function CustomerFormModal({ customer, onSave, onClose }: Custome
         credit_limit_usd: Math.round(limit * 100) / 100,
       })
     } catch (err) {
-      setError(apiError(err, 'Could not save the customer.'))
+      setError(apiError(err, translate('Could not save the customer.')))
     } finally {
       setSaving(false)
     }
@@ -98,13 +100,13 @@ export default function CustomerFormModal({ customer, onSave, onClose }: Custome
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 p-5">
           <h2 className="text-xl font-semibold text-slate-800">
-            {customer ? 'Edit Customer' : 'Add Customer'}
+            {customer ? t('Edit Customer') : t('Add Customer')}
           </h2>
           <button
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             <X size={20} />
           </button>
@@ -114,12 +116,12 @@ export default function CustomerFormModal({ customer, onSave, onClose }: Custome
           <div className="space-y-4 overflow-y-auto p-5">
             <div>
               <label className={labelClass}>
-                Name <span className="text-red-500">*</span>
+                {t('Name')} <span className="text-red-500">*</span>
               </label>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="ឈ្មោះអតិថិជន / Customer name"
+                placeholder={t('Customer name')}
                 maxLength={150}
                 required
                 disabled={saving}
@@ -130,7 +132,7 @@ export default function CustomerFormModal({ customer, onSave, onClose }: Custome
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className={labelClass}>Phone</label>
+                <label className={labelClass}>{t('Phone')}</label>
                 <input
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
@@ -142,7 +144,7 @@ export default function CustomerFormModal({ customer, onSave, onClose }: Custome
                 />
               </div>
               <div>
-                <label className={labelClass}>Credit limit ($)</label>
+                <label className={labelClass}>{t('Credit limit ($)')}</label>
                 <input
                   value={creditLimit}
                   onChange={(e) => setCreditLimit(e.target.value)}
@@ -156,11 +158,11 @@ export default function CustomerFormModal({ customer, onSave, onClose }: Custome
             </div>
 
             <div>
-              <label className={labelClass}>Address</label>
+              <label className={labelClass}>{t('Address')}</label>
               <textarea
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="House no, street, village, commune…"
+                placeholder={t('House no, street, village, commune…')}
                 rows={2}
                 disabled={saving}
                 className={`${inputClass} resize-none`}
@@ -171,23 +173,23 @@ export default function CustomerFormModal({ customer, onSave, onClose }: Custome
             <div className="rounded-xl border border-slate-200 p-4">
               <label className={`${labelClass} flex items-center gap-1.5`}>
                 <MapPin size={16} className="text-blue-600" />
-                Home location (for QR code)
+                {t('Home location (for QR code)')}
               </label>
               <p className="mb-2 text-xs text-slate-500">
-                In Google Maps, drop a pin on the house → Share → Copy link, and paste it here.
-                Or type GPS numbers like <span className="font-mono">11.5564, 104.9282</span>.
+                {t('In Google Maps, drop a pin on the house → Share → Copy link, and paste it here.')}
+                {t('Or type GPS numbers like')} <span className="font-mono">11.5564, 104.9282</span>.
               </p>
 
               <input
                 value={mapInput}
                 onChange={(e) => setMapInput(e.target.value)}
-                placeholder="https://maps.app.goo.gl/…"
+                placeholder={t('https://maps.app.goo.gl/…')}
                 disabled={saving}
                 className={`${inputClass} ${mapInvalid ? 'border-red-300 focus:border-red-500 focus:ring-red-100' : ''}`}
               />
               {mapInvalid && (
                 <p className="mt-1 text-xs text-red-600">
-                  Not a Google Maps link or GPS numbers.
+                  {t('Not a Google Maps link or GPS numbers.')}
                 </p>
               )}
 
@@ -199,7 +201,7 @@ export default function CustomerFormModal({ customer, onSave, onClose }: Custome
                   className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                 >
                   <LocateFixed size={15} />
-                  {locating ? 'Getting location…' : 'Use my current location'}
+                  {locating ? translate('Getting location…') : translate('Use my current location')}
                 </button>
                 {mapInput && (
                   <button
@@ -208,7 +210,7 @@ export default function CustomerFormModal({ customer, onSave, onClose }: Custome
                     disabled={saving}
                     className="rounded-lg px-3 py-1.5 text-sm font-medium text-red-500 hover:bg-red-50"
                   >
-                    Remove location
+                    {t('Remove location')}
                   </button>
                 )}
               </div>
@@ -220,15 +222,15 @@ export default function CustomerFormModal({ customer, onSave, onClose }: Custome
                     <QRCodeSVG value={mapLink} size={88} level="M" />
                   </div>
                   <div className="min-w-0 text-sm">
-                    <p className="font-medium text-slate-700">QR preview</p>
-                    <p className="text-xs text-slate-500">Scan to open the home location.</p>
+                    <p className="font-medium text-slate-700">{t('QR preview')}</p>
+                    <p className="text-xs text-slate-500">{t('Scan to open the home location.')}</p>
                     <a
                       href={mapLink}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline"
                     >
-                      Check on Google Maps <ExternalLink size={12} />
+                      {t('Check on Google Maps')} <ExternalLink size={12} />
                     </a>
                   </div>
                 </div>
@@ -246,14 +248,14 @@ export default function CustomerFormModal({ customer, onSave, onClose }: Custome
               disabled={saving}
               className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
             >
-              Cancel
+              {t('Cancel')}
             </button>
             <button
               type="submit"
               disabled={saving}
               className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
             >
-              {saving ? 'Saving…' : customer ? 'Update Customer' : 'Save Customer'}
+              {saving ? t('Saving…') : customer ? t('Update Customer') : t('Save Customer')}
             </button>
           </div>
         </form>

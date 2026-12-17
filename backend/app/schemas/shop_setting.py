@@ -41,6 +41,10 @@ class ShopSettingUpdate(BaseModel):
         raise ValueError("Enter a Telegram @username or a t.me link")
 
 
+class StockSettingUpdate(BaseModel):
+    allow_negative_stock: bool
+
+
 class ShopSettingResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -51,4 +55,5 @@ class ShopSettingResponse(BaseModel):
     receipt_footer: str | None
     big_invoice_min_usd: Decimal
     telegram_url: str | None = None
+    allow_negative_stock: bool = False
     updated_at: datetime

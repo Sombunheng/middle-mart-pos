@@ -8,6 +8,7 @@ import { posService } from '../services/posService'
 import { apiError } from '../services/customerService'
 import type { BalanceFilter, BalancesResult, CustomerBalance, Statement } from '../types/ledger'
 import { formatKhr, formatUsd } from '../utils/money'
+import { dateLocale, translate, useT } from '../i18n'
 
 const METHODS = [
   { value: 'cash', label: 'Cash' },
@@ -19,7 +20,7 @@ const METHODS = [
 const TYPE_LABEL = { credit_sale: 'Credit sale', repayment: 'Repayment', adjustment: 'Adjustment' }
 
 function formatDate(iso: string, withTime = false): string {
-  return new Date(iso).toLocaleString('en-GB', {
+  return new Date(iso).toLocaleString(dateLocale(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -28,6 +29,7 @@ function formatDate(iso: string, withTime = false): string {
 }
 
 export default function CustomerLedger() {
+  const t = useT()
   const { can } = useAuth()
   const canAdjust = can('ledger.adjust')
   const [searchParams] = useSearchParams()
@@ -90,39 +92,39 @@ export default function CustomerLedger() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Customer Ledger</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{t('Customer Ledger')}</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Who owes the shop money, their statements, and debt repayments.
+          {t('Who owes the shop money, their statements, and debt repayments.')}
         </p>
       </div>
 
       {/* Summary (click to filter) */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat
-          label="Total owed"
+          label={t('Total owed')}
           value={summary ? formatUsd(summary.total_owed_usd) : undefined}
           valueClass="text-blue-600"
-          hint="All customers"
+          hint={t('All customers')}
         />
         <Stat
-          label="Customers owing"
+          label={t('Customers owing')}
           value={summary ? String(summary.customers_owing) : undefined}
-          hint={status === 'owing' ? 'Showing these' : 'Show these'}
+          hint={status === 'owing' ? translate('Showing these') : translate('Show these')}
           active={status === 'owing'}
           onClick={() => pick('owing')}
         />
         <Stat
-          label="Over credit limit"
+          label={t('Over credit limit')}
           value={summary ? String(summary.over_limit) : undefined}
           valueClass={summary?.over_limit ? 'text-red-600' : 'text-emerald-600'}
-          hint={status === 'over_limit' ? 'Showing these' : 'Show these'}
+          hint={status === 'over_limit' ? translate('Showing these') : translate('Show these')}
           active={status === 'over_limit'}
           onClick={() => pick('over_limit')}
         />
         <Stat
-          label="Shop owes them (credit)"
+          label={t('Shop owes them (credit)')}
           value={summary ? String(summary.customers_in_credit) : undefined}
-          hint={status === 'credit' ? 'Showing these' : 'Show these'}
+          hint={status === 'credit' ? translate('Showing these') : translate('Show these')}
           active={status === 'credit'}
           onClick={() => pick('credit')}
         />
@@ -143,7 +145,7 @@ export default function CustomerLedger() {
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col justify-between gap-4 border-b border-slate-100 p-4 sm:p-5 lg:flex-row lg:items-center">
           <div>
-            <h2 className="font-bold text-slate-800">Balances</h2>
+            <h2 className="font-bold text-slate-800">{t('Balances')}</h2>
             <p className="mt-1 text-xs text-slate-400">{result ? `${items.length} customers` : 'Loading…'}</p>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:flex sm:items-center">
@@ -152,7 +154,7 @@ export default function CustomerLedger() {
               <input
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search name or phone…"
+                placeholder={t('Search name or phone…')}
                 className="w-full text-sm outline-none"
               />
             </div>
@@ -160,37 +162,37 @@ export default function CustomerLedger() {
               value={status}
               onChange={(e) => setStatus(e.target.value as BalanceFilter)}
               className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none"
-              aria-label="Show"
+              aria-label={t('Show')}
             >
-              <option value="owing">Owing money</option>
-              <option value="over_limit">Over credit limit</option>
-              <option value="credit">Shop owes them</option>
-              <option value="all">All customers</option>
+              <option value="owing">{t('Owing money')}</option>
+              <option value="over_limit">{t('Over credit limit')}</option>
+              <option value="credit">{t('Shop owes them')}</option>
+              <option value="all">{t('All customers')}</option>
             </select>
             <button
               onClick={load}
               disabled={loading}
               className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50"
             >
-              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> Refresh
+              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> {t('Refresh')}
             </button>
           </div>
         </div>
 
         {loading && !result ? (
-          <div className="py-16 text-center text-sm text-slate-400">Loading balances…</div>
+          <div className="py-16 text-center text-sm text-slate-400">{t('Loading balances…')}</div>
         ) : error ? (
           <div className="p-8 text-center">
             <p className="text-sm text-red-600">{error}</p>
             <button onClick={load} className="mt-3 text-sm font-semibold text-blue-600">
-              Try again
+              {t('Try again')}
             </button>
           </div>
         ) : items.length === 0 ? (
           <div className="py-16 text-center">
             <BookOpen size={40} className="mx-auto text-slate-300" />
             <p className="mt-3 font-medium text-slate-600">
-              {status === 'owing' && !search ? 'Nobody owes the shop money 🎉' : 'No customers found'}
+              {status === 'owing' && !search ? translate('Nobody owes the shop money 🎉') : translate('No customers found')}
             </p>
           </div>
         ) : (
@@ -198,11 +200,11 @@ export default function CustomerLedger() {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50 text-xs text-slate-500">
-                  <th className="px-5 py-4">Customer</th>
-                  <th className="px-5 py-4 text-right">Balance</th>
-                  <th className="hidden px-5 py-4 md:table-cell">Credit limit used</th>
-                  <th className="hidden px-5 py-4 lg:table-cell">Last repayment</th>
-                  <th className="px-5 py-4 text-right">Actions</th>
+                  <th className="px-5 py-4">{t('Customer')}</th>
+                  <th className="px-5 py-4 text-right">{t('Balance')}</th>
+                  <th className="hidden px-5 py-4 md:table-cell">{t('Credit limit used')}</th>
+                  <th className="hidden px-5 py-4 lg:table-cell">{t('Last repayment')}</th>
+                  <th className="px-5 py-4 text-right">{t('Actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -228,7 +230,7 @@ export default function CustomerLedger() {
           customerId={statementFor}
           canAdjust={canAdjust}
           onRepay={(s) => setRepaying({ id: s.customer.id, name: s.customer.name, balance: Number(s.balance_usd) })}
-          onAdjusted={(name, balance) => afterChange(`${name}: balance is now ${formatUsd(balance)}.`)}
+          onAdjusted={(name, balance) => afterChange(t('{name}: balance is now {amount}.', { name, amount: formatUsd(balance) }))}
           onClose={() => setStatementFor(null)}
         />
       )}
@@ -239,7 +241,7 @@ export default function CustomerLedger() {
           onSaved={(amount, balance) => {
             const name = repaying.name
             setRepaying(null)
-            afterChange(`Received ${formatUsd(amount)} from ${name}. Still owes ${formatUsd(balance)}.`)
+            afterChange(t('Received {amount} from {name}. Still owes {balance}.', { amount: formatUsd(amount), name, balance: formatUsd(balance) }))
           }}
           onClose={() => setRepaying(null)}
         />
@@ -251,6 +253,7 @@ export default function CustomerLedger() {
 // ---------------- One row ----------------
 
 function BalanceRow({ c, onStatement, onRepay }: { c: CustomerBalance; onStatement: () => void; onRepay: () => void }) {
+  const t = useT()
   const balance = Number(c.balance_usd)
   const limit = Number(c.credit_limit_usd)
   const used = limit > 0 ? (balance / limit) * 100 : null
@@ -262,33 +265,33 @@ function BalanceRow({ c, onStatement, onRepay }: { c: CustomerBalance; onStateme
         <button onClick={onStatement} className="text-left font-semibold text-slate-800 hover:text-blue-600">
           {c.name}
         </button>
-        {!c.is_active && <span className="ml-2 text-xs text-red-500">Inactive</span>}
+        {!c.is_active && <span className="ml-2 text-xs text-red-500">{t('Inactive')}</span>}
         {c.phone ? (
           <a href={`tel:${c.phone}`} className="flex items-center gap-1 text-xs text-blue-600">
             <Phone size={12} /> {c.phone}
           </a>
         ) : (
-          <p className="text-xs text-slate-400">No phone</p>
+          <p className="text-xs text-slate-400">{t('No phone')}</p>
         )}
       </td>
       <td className="whitespace-nowrap px-5 py-3 text-right">
         <span className={`text-base font-bold ${balance > 0 ? 'text-slate-900' : balance < 0 ? 'text-emerald-600' : 'text-slate-400'}`}>
           {formatUsd(Math.abs(balance))}
         </span>
-        {balance < 0 && <p className="text-xs text-emerald-600">in credit</p>}
+        {balance < 0 && <p className="text-xs text-emerald-600">{t('in credit')}</p>}
       </td>
       <td className="hidden px-5 py-3 md:table-cell">
         {balance <= 0 ? (
           <span className="text-slate-400">—</span>
         ) : limit === 0 ? (
-          <span className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600">No credit allowed</span>
+          <span className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600">{t('No credit allowed')}</span>
         ) : (
           <div className="w-40">
             <div className="flex justify-between text-xs">
               <span className={over ? 'font-semibold text-red-600' : 'text-slate-500'}>
-                {over ? 'Over limit' : `${Math.round(used ?? 0)}%`}
+                {over ? translate('Over limit') : `${Math.round(used ?? 0)}%`}
               </span>
-              <span className="text-slate-400">of {formatUsd(limit)}</span>
+              <span className="text-slate-400">{t('of {amount}', { amount: formatUsd(limit) })}</span>
             </div>
             <div className="mt-1 h-1.5 rounded-full bg-slate-100">
               <div
@@ -300,7 +303,7 @@ function BalanceRow({ c, onStatement, onRepay }: { c: CustomerBalance; onStateme
         )}
       </td>
       <td className="hidden whitespace-nowrap px-5 py-3 text-slate-500 lg:table-cell">
-        {c.last_repayment_at ? formatDate(c.last_repayment_at) : 'Never'}
+        {c.last_repayment_at ? formatDate(c.last_repayment_at) : translate('Never')}
       </td>
       <td className="px-5 py-3">
         <div className="flex justify-end gap-1">
@@ -309,14 +312,14 @@ function BalanceRow({ c, onStatement, onRepay }: { c: CustomerBalance; onStateme
               onClick={onRepay}
               className="flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
             >
-              <HandCoins size={14} /> Receive payment
+              <HandCoins size={14} /> {t('Receive payment')}
             </button>
           )}
           <button
             onClick={onStatement}
             className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
-            title="Statement"
-            aria-label={`Statement for ${c.name}`}
+            title={t('Statement')}
+            aria-label={t('Statement for {name}', { name: c.name })}
           >
             <FileText size={17} />
           </button>
@@ -341,6 +344,7 @@ function StatementModal({
   onAdjusted: (name: string, balance: number) => void
   onClose: () => void
 }) {
+  const t = useT()
   const [statement, setStatement] = useState<Statement | null>(null)
   const [error, setError] = useState('')
   const [adjusting, setAdjusting] = useState(false)
@@ -350,7 +354,7 @@ function StatementModal({
     ledgerService
       .statement(customerId)
       .then((s) => active && setStatement(s))
-      .catch((err) => active && setError(apiError(err, 'Failed to load the statement.')))
+      .catch((err) => active && setError(apiError(err, translate('Failed to load the statement.'))))
     return () => {
       active = false
     }
@@ -377,7 +381,7 @@ function StatementModal({
             <h2 className="text-xl font-semibold text-slate-800">{statement?.customer.name ?? 'Statement'}</h2>
             {statement && (
               <p className="mt-0.5 text-sm text-slate-500">
-                {statement.customer.phone || 'No phone'} · credit limit {formatUsd(statement.customer.credit_limit_usd)}
+                {statement.customer.phone || t('No phone')} · {t('credit limit {amount}', { amount: formatUsd(statement.customer.credit_limit_usd) })}
               </p>
             )}
           </div>
@@ -393,7 +397,7 @@ function StatementModal({
             <button
               onClick={onClose}
               className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              aria-label="Close"
+              aria-label={t('Close')}
             >
               <X size={20} />
             </button>
@@ -403,18 +407,18 @@ function StatementModal({
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
           {error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</p>}
           {!statement ? (
-            !error && <p className="py-10 text-center text-sm text-slate-400">Loading…</p>
+            !error && <p className="py-10 text-center text-sm text-slate-400">{t('Loading…')}</p>
           ) : statement.entries.length === 0 ? (
-            <p className="py-10 text-center text-sm text-slate-400">No credit history for this customer.</p>
+            <p className="py-10 text-center text-sm text-slate-400">{t('No credit history for this customer.')}</p>
           ) : (
             <div className="overflow-x-auto rounded-lg border border-slate-100">
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="bg-slate-50 text-xs text-slate-500">
-                    <th className="px-4 py-2.5">Date</th>
-                    <th className="px-4 py-2.5">Details</th>
-                    <th className="px-4 py-2.5 text-right">Amount</th>
-                    <th className="px-4 py-2.5 text-right">Balance</th>
+                    <th className="px-4 py-2.5">{t('Date')}</th>
+                    <th className="px-4 py-2.5">{t('Details')}</th>
+                    <th className="px-4 py-2.5 text-right">{t('Amount')}</th>
+                    <th className="px-4 py-2.5 text-right">{t('Balance')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -425,7 +429,7 @@ function StatementModal({
                         <td className="whitespace-nowrap px-4 py-2.5 text-slate-600">{formatDate(e.created_at, true)}</td>
                         <td className="px-4 py-2.5">
                           <p className="font-medium text-slate-800">
-                            {TYPE_LABEL[e.type]}
+                            {t(TYPE_LABEL[e.type])}
                             {e.invoice_no && (
                               <>
                                 {' · '}
@@ -439,14 +443,14 @@ function StatementModal({
                             )}
                             {e.sale_status && e.sale_status !== 'completed' && (
                               <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-normal capitalize text-slate-600">
-                                {e.sale_status}
+                                {t(e.sale_status)}
                               </span>
                             )}
                           </p>
                           <p className="text-xs text-slate-500">
                             {e.payment_method && (
                               <>
-                                {METHODS.find((m) => m.value === e.payment_method)?.label ?? e.payment_method}
+                                {t(METHODS.find((m) => m.value === e.payment_method)?.label ?? e.payment_method)}
                                 {e.payment_currency === 'KHR' && e.payment_amount && ` · ${formatKhr(e.payment_amount)}`}
                                 {' · '}
                               </>
@@ -482,7 +486,7 @@ function StatementModal({
                 onClick={() => setAdjusting(true)}
                 className="flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
               >
-                <SlidersHorizontal size={16} /> Adjust balance
+                <SlidersHorizontal size={16} /> {t('Adjust balance')}
               </button>
             )}
             {statement && (
@@ -490,7 +494,7 @@ function StatementModal({
                 to={`/sales?customer=${statement.customer.id}`}
                 className="flex items-center rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
               >
-                All sales
+                {t('All sales')}
               </Link>
             )}
           </div>
@@ -499,7 +503,7 @@ function StatementModal({
               onClick={() => onRepay(statement)}
               className="flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
             >
-              <HandCoins size={16} /> Receive payment
+              <HandCoins size={16} /> {t('Receive payment')}
             </button>
           )}
         </div>
@@ -532,6 +536,7 @@ function RepayModal({
   onSaved: (amountUsd: number, balanceUsd: number) => void
   onClose: () => void
 }) {
+  const t = useT()
   const [currency, setCurrency] = useState<'USD' | 'KHR'>('USD')
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState<(typeof METHODS)[number]['value']>('cash')
@@ -585,7 +590,7 @@ function RepayModal({
       })
       onSaved(Number(res.amount_usd), Number(res.balance_usd))
     } catch (err) {
-      setError(apiError(err, 'Could not save the payment.'))
+      setError(apiError(err, translate('Could not save the payment.')))
       setSaving(false)
     }
   }
@@ -598,7 +603,7 @@ function RepayModal({
       <form onSubmit={handleSubmit} className="w-full rounded-t-2xl bg-white shadow-xl sm:max-w-md sm:rounded-2xl">
         <div className="flex items-start justify-between border-b border-slate-100 p-5">
           <div>
-            <h2 className="text-xl font-semibold text-slate-800">Receive Payment</h2>
+            <h2 className="text-xl font-semibold text-slate-800">{t('Receive Payment')}</h2>
             <p className="mt-0.5 text-sm text-slate-500">
               {customer.name} owes <b className="text-slate-800">{formatUsd(customer.balance)}</b>
             </p>
@@ -607,7 +612,7 @@ function RepayModal({
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             <X size={20} />
           </button>
@@ -628,9 +633,9 @@ function RepayModal({
 
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <label className="text-sm font-medium text-slate-700">Amount received</label>
+              <label className="text-sm font-medium text-slate-700">{t('Amount received')}</label>
               <button type="button" onClick={payAll} className="text-xs font-semibold text-blue-600 hover:underline">
-                Pay all
+                {t('Pay all')}
               </button>
             </div>
             <input
@@ -646,14 +651,14 @@ function RepayModal({
             />
             {currency === 'KHR' && (
               <p className="mt-1 text-xs text-slate-500">
-                {rate ? `Rate ${rate.toLocaleString()}៛ = $1` : 'No exchange rate set'}
+                {rate ? t('Rate {rate}៛ = $1', { rate: rate.toLocaleString() }) : t('No exchange rate set')}
                 {valid && rate ? ` · ${formatKhr(value)} = ${formatUsd(inUsd)}` : ''}
               </p>
             )}
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Method</label>
+            <label className="mb-1 block text-sm font-medium text-slate-700">{t('Method')}</label>
             <div className="grid grid-cols-4 gap-2">
               {METHODS.map((m) => (
                 <button
@@ -666,7 +671,7 @@ function RepayModal({
                       : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                   }`}
                 >
-                  {m.label}
+                  {t(m.label)}
                 </button>
               ))}
             </div>
@@ -674,22 +679,22 @@ function RepayModal({
 
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">
-              Note <span className="font-normal text-slate-400">(optional)</span>
+              {t('Note')} <span className="font-normal text-slate-400">{t('(optional)')}</span>
             </label>
             <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} disabled={saving} className={inputClass} />
           </div>
 
           <div className="grid grid-cols-3 rounded-lg bg-slate-50 p-3 text-center text-sm">
             <div>
-              <p className="text-xs text-slate-500">Owes now</p>
+              <p className="text-xs text-slate-500">{t('Owes now')}</p>
               <p className="font-bold text-slate-800">{formatUsd(customer.balance)}</p>
             </div>
             <div>
-              <p className="text-xs text-slate-500">Paying</p>
+              <p className="text-xs text-slate-500">{t('Paying')}</p>
               <p className="font-bold text-emerald-600">−{formatUsd(inUsd)}</p>
             </div>
             <div>
-              <p className="text-xs text-slate-500">Still owes</p>
+              <p className="text-xs text-slate-500">{t('Still owes')}</p>
               <p className={`font-bold ${tooMuch ? 'text-red-600' : 'text-slate-800'}`}>{formatUsd(after)}</p>
             </div>
           </div>
@@ -704,14 +709,14 @@ function RepayModal({
             disabled={saving}
             className="flex-1 rounded-lg border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
-            Cancel
+            {t('Cancel')}
           </button>
           <button
             type="submit"
             disabled={saving}
             className="flex-1 rounded-lg bg-emerald-600 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
           >
-            {saving ? 'Saving…' : 'Save payment'}
+            {saving ? t('Saving…') : t('Save payment')}
           </button>
         </div>
       </form>
@@ -734,6 +739,7 @@ function AdjustModal({
   onSaved: (balance: number) => void
   onClose: () => void
 }) {
+  const t = useT()
   const [direction, setDirection] = useState<'decrease' | 'increase'>('decrease')
   const [amount, setAmount] = useState('')
   const [note, setNote] = useState('')
@@ -754,7 +760,7 @@ function AdjustModal({
       const res = await ledgerService.adjust(customerId, Math.round(signed * 100) / 100, note.trim())
       onSaved(Number(res.balance_usd))
     } catch (err) {
-      setError(apiError(err, 'Could not save the adjustment.'))
+      setError(apiError(err, translate('Could not save the adjustment.')))
       setSaving(false)
     }
   }
@@ -767,7 +773,7 @@ function AdjustModal({
       <form onSubmit={handleSubmit} className="w-full rounded-t-2xl bg-white shadow-xl sm:max-w-md sm:rounded-2xl">
         <div className="flex items-start justify-between border-b border-slate-100 p-5">
           <div>
-            <h2 className="text-xl font-semibold text-slate-800">Adjust Balance</h2>
+            <h2 className="text-xl font-semibold text-slate-800">{t('Adjust Balance')}</h2>
             <p className="mt-0.5 text-sm text-slate-500">
               {name} · now {formatUsd(balance)}
             </p>
@@ -776,15 +782,14 @@ function AdjustModal({
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             <X size={20} />
           </button>
         </div>
         <div className="space-y-4 p-5">
           <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
-            For corrections only (mistakes, discounts given, debt written off). Money the customer pays goes through
-            “Receive payment”.
+            {t('For corrections only (mistakes, discounts given, debt written off). Money the customer pays goes through “Receive payment”.')}
           </p>
           <Segmented
             value={direction}
@@ -795,7 +800,7 @@ function AdjustModal({
             ]}
           />
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Amount ($)</label>
+            <label className="mb-1 block text-sm font-medium text-slate-700">{t('Amount ($)')}</label>
             <input
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
@@ -809,19 +814,19 @@ function AdjustModal({
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">
-              Reason <span className="text-red-500">*</span>
+              {t('Reason')} <span className="text-red-500">*</span>
             </label>
             <input
               value={note}
               onChange={(e) => setNote(e.target.value)}
               maxLength={500}
-              placeholder="e.g. wrong price charged on INV-…"
+              placeholder={t('e.g. wrong price charged on INV-…')}
               disabled={saving}
               className={inputClass}
             />
           </div>
           <p className="text-sm text-slate-600">
-            New balance: <b>{formatUsd(Math.round((balance + signed) * 100) / 100)}</b>
+            {t('New balance:')} <b>{formatUsd(Math.round((balance + signed) * 100) / 100)}</b>
           </p>
           {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</p>}
         </div>
@@ -832,14 +837,14 @@ function AdjustModal({
             disabled={saving}
             className="flex-1 rounded-lg border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
-            Cancel
+            {t('Cancel')}
           </button>
           <button
             type="submit"
             disabled={saving}
             className="flex-1 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
           >
-            {saving ? 'Saving…' : 'Save adjustment'}
+            {saving ? t('Saving…') : t('Save adjustment')}
           </button>
         </div>
       </form>
@@ -869,7 +874,7 @@ function Segmented<T extends string>({
             value === v ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
           }`}
         >
-          {label}
+          {translate(label)}
         </button>
       ))}
     </div>

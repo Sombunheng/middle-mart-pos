@@ -20,8 +20,10 @@ import ProductTable from '../components/products/ProductTable'
 import ProductModal from '../components/products/ProductModal'
 import Pagination from '../components/Pagination'
 import type { ImageChange } from '../components/products/ProductForm'
+import { translate, useT } from '../i18n'
 
 export default function Products() {
+  const t = useT()
   const [result, setResult] = useState<ProductPage | null>(null)
   const [categories, setCategories] = useState<Category[]>([])
   const [units, setUnits] = useState<Unit[]>([])
@@ -81,7 +83,7 @@ export default function Products() {
       if (id !== requestId.current) return
       setError(
         err.response?.data?.detail ||
-        'Failed to load products.'
+        translate('Failed to load products.')
       )
     } finally {
       if (id === requestId.current) setLoading(false)
@@ -104,7 +106,7 @@ export default function Products() {
     } catch (err: any) {
       setOptionsError(
         err.response?.data?.detail ||
-        'Failed to load categories and units.'
+        translate('Failed to load categories and units.')
       )
     } finally {
       setLoadingOptions(false)
@@ -185,10 +187,10 @@ export default function Products() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
-            Products
+            {t('Products')}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Manage your supermarket products.
+            {t('Manage your supermarket products.')}
           </p>
         </div>
 
@@ -199,7 +201,7 @@ export default function Products() {
               disabled={loadingOptions}
               className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600"
             >
-              Retry Options
+              {t('Retry Options')}
             </button>
           )}
 
@@ -209,7 +211,7 @@ export default function Products() {
             className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus size={18} />
-            Add Product
+            {t('Add Product')}
           </button>
         </div>
       </div>
@@ -232,7 +234,7 @@ export default function Products() {
 
             <div>
               <p className="text-xs text-slate-500 sm:text-sm">
-                Total Products
+                {t('Total Products')}
               </p>
               <h3 className="text-xl font-bold text-slate-900 sm:text-2xl">
                 {result?.total_all ?? '–'}
@@ -243,7 +245,7 @@ export default function Products() {
 
         <div className="rounded-xl border border-slate-200 bg-white p-3 sm:p-5">
           <p className="text-xs text-slate-500 sm:text-sm">
-            Active Products
+            {t('Active Products')}
           </p>
           <h3 className="mt-2 text-xl font-bold text-emerald-600 sm:text-2xl">
             {result?.total_active ?? '–'}
@@ -252,7 +254,7 @@ export default function Products() {
 
         <div className="rounded-xl border border-slate-200 bg-white p-3 sm:p-5">
           <p className="text-xs text-slate-500 sm:text-sm">
-            Inactive Products
+            {t('Inactive Products')}
           </p>
           <h3 className="mt-2 text-xl font-bold text-red-500 sm:text-2xl">
             {result?.total_inactive ?? '–'}
@@ -269,10 +271,10 @@ export default function Products() {
 
           <div>
             <h2 className="font-bold text-slate-800">
-              Product List
+              {t('Product List')}
             </h2>
             <p className="mt-1 text-xs text-slate-400">
-              {result ? `${result.total} products found · double-click a product to see its detail` : 'Loading…'}
+              {result ? t('{n} products found · double-click a product to see its detail', { n: result.total }) : t('Loading…')}
             </p>
           </div>
 
@@ -285,7 +287,7 @@ export default function Products() {
               <input
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search SKU or product..."
+                placeholder={t('Search SKU or product...')}
                 className="w-full text-sm outline-none xl:w-52"
               />
             </div>
@@ -298,9 +300,9 @@ export default function Products() {
                 setPage(1)
               }}
               className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none"
-              aria-label="Category"
+              aria-label={t('Category')}
             >
-              <option value={0}>All Categories</option>
+              <option value={0}>{t('All Categories')}</option>
               {sortedCategories.map((category) => (
                 <option key={category.id} value={category.id}>
                   {category.name_km ? `${category.name_km} · ${category.name_en}` : category.name_en}
@@ -316,11 +318,11 @@ export default function Products() {
                 setPage(1)
               }}
               className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none"
-              aria-label="Status"
+              aria-label={t('Status')}
             >
-              <option value="all">All Status</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="all">{t('All Status')}</option>
+              <option value="active">{t('Active')}</option>
+              <option value="inactive">{t('Inactive')}</option>
             </select>
 
             {/* Refresh */}
@@ -333,7 +335,7 @@ export default function Products() {
                 size={16}
                 className={loading ? 'animate-spin' : ''}
               />
-              Refresh
+              {t('Refresh')}
             </button>
 
           </div>
@@ -342,7 +344,7 @@ export default function Products() {
         {/* Table */}
         {loading && !result ? (
           <div className="py-16 text-center text-sm text-slate-400">
-            Loading products...
+            {t('Loading products...')}
           </div>
         ) : error ? (
           <div className="p-8 text-center">
@@ -354,7 +356,7 @@ export default function Products() {
               onClick={loadProducts}
               className="mt-3 text-sm font-semibold text-blue-600"
             >
-              Try again
+              {t('Try again')}
             </button>
           </div>
         ) : (

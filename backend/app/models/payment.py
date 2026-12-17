@@ -36,6 +36,13 @@ class Payment(Base):
         index=True,
     )
 
+    # The shift whose drawer took this money, when it differs from the sale's
+    # own shift (money taken while editing an invoice later). Empty = the sale's shift.
+    shift_id: Mapped[int | None] = mapped_column(
+        ForeignKey("shifts.id"),
+        nullable=True,
+    )
+
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
 
     amount: Mapped[Decimal] = mapped_column(

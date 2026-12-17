@@ -3,6 +3,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import type { FlavorRow, UnitRow } from './sellingRows'
 import { newRowKey } from './sellingRows'
 import type { Unit } from '../../types/unit'
+import { translate, useT } from '../../i18n'
 
 // ---------- Editor ----------
 
@@ -25,6 +26,7 @@ export default function SellingSetupEditor({
   onFlavorRows,
   disabled,
 }: SellingSetupEditorProps) {
+  const t = useT()
   const unitName = (id: number) => {
     const u = units.find((x) => x.id === id)
     return u ? `${u.name_km} · ${u.name_en}` : '—'
@@ -44,9 +46,9 @@ export default function SellingSetupEditor({
     <div className="space-y-5">
       {/* ---------- Units & prices ---------- */}
       <div>
-        <h3 className="text-sm font-semibold text-slate-800">Selling units & prices</h3>
+        <h3 className="text-sm font-semibold text-slate-800">{t('Selling units & prices')}</h3>
         <p className="mb-2 text-xs text-slate-500">
-          The price for one base unit is required. Add bigger units (pack, carton…) if you sell them too.
+          {t('The price for one base unit is required. Add bigger units (pack, carton…) if you sell them too.')}
         </p>
 
         <div className="space-y-2">
@@ -55,21 +57,21 @@ export default function SellingSetupEditor({
             return (
               <div key={row.key} className="grid grid-cols-[1fr_auto] items-end gap-2 rounded-lg bg-slate-50 p-2.5 sm:grid-cols-[1.4fr_0.8fr_1fr_auto]">
                 <label className="col-span-2 text-xs text-slate-500 sm:col-span-1">
-                  Unit
+                  {t('Unit')}
                   {isBase ? (
                     <div className="mt-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm font-medium text-slate-700">
-                      {baseUnitId ? unitName(baseUnitId) : 'Select base unit above'}
-                      <span className="ml-1 text-xs font-normal text-slate-400">(base)</span>
+                      {baseUnitId ? unitName(baseUnitId) : translate('Select base unit above')}
+                      <span className="ml-1 text-xs font-normal text-slate-400">{t('(base)')}</span>
                     </div>
                   ) : (
                     <select
                       value={row.unit_id}
                       onChange={(e) => setUnit(row.key, { unit_id: Number(e.target.value) })}
-                      aria-label="Bigger unit"
+                      aria-label={t('Bigger unit')}
                       disabled={disabled}
                       className={`${input} mt-1 bg-white`}
                     >
-                      <option value={0}>Choose unit</option>
+                      <option value={0}>{t('Choose unit')}</option>
                       {units
                         .filter((u) => u.id !== baseUnitId)
                         .map((u) => (
@@ -82,7 +84,7 @@ export default function SellingSetupEditor({
                 </label>
 
                 <label className="text-xs text-slate-500">
-                  Contains
+                  {t('Contains')}
                   {isBase ? (
                     <div className="mt-1 px-1 py-2 text-sm text-slate-500">1 {baseName}</div>
                   ) : (
@@ -95,13 +97,13 @@ export default function SellingSetupEditor({
                       disabled={disabled}
                       placeholder="24"
                       className={`${input} mt-1 bg-white`}
-                      aria-label={`How many ${baseName} in this unit`}
+                      aria-label={t('How many {unit} in this unit', { unit: baseName })}
                     />
                   )}
                 </label>
 
                 <label className="text-xs text-slate-500">
-                  Price ($)
+                  {t('Price ($)')}
                   <input
                     type="number"
                     min={0}
@@ -111,7 +113,7 @@ export default function SellingSetupEditor({
                     disabled={disabled}
                     placeholder="0.00"
                     className={`${input} mt-1 bg-white`}
-                    aria-label={isBase ? 'Base unit price' : 'Unit price'}
+                    aria-label={isBase ? translate('Base unit price') : translate('Unit price')}
                   />
                 </label>
 
@@ -123,7 +125,7 @@ export default function SellingSetupEditor({
                     onClick={() => onUnitRows(unitRows.filter((r) => r.key !== row.key))}
                     disabled={disabled}
                     className={removeButton}
-                    aria-label="Remove unit"
+                    aria-label={t('Remove unit')}
                   >
                     <Trash2 size={16} />
                   </button>
@@ -139,47 +141,47 @@ export default function SellingSetupEditor({
           disabled={disabled || unitRows.length >= 10}
           className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:text-blue-700 disabled:opacity-40"
         >
-          <Plus size={16} /> Add bigger unit
+          <Plus size={16} /> {t('Add bigger unit')}
         </button>
       </div>
 
       {/* ---------- Flavors ---------- */}
       <div>
-        <h3 className="text-sm font-semibold text-slate-800">Flavors / types</h3>
+        <h3 className="text-sm font-semibold text-slate-800">{t('Flavors / types')}</h3>
         <p className="mb-2 text-xs text-slate-500">
-          At least one. Use "Regular" if the product has only one kind. Opening stock is counted in {baseName}.
+          {t('At least one. Use "Regular" if the product has only one kind. Opening stock is counted in {unit}.', { unit: baseName })}
         </p>
 
         <div className="space-y-2">
           {flavorRows.map((row) => (
             <div key={row.key} className="grid grid-cols-[1fr_auto] items-end gap-2 rounded-lg bg-slate-50 p-2.5 sm:grid-cols-[1.2fr_1.2fr_0.8fr_auto]">
               <label className="col-span-2 text-xs text-slate-500 sm:col-span-1">
-                Name
+                {t('Name')}
                 <input
                   value={row.name}
                   onChange={(e) => setFlavor(row.key, { name: e.target.value })}
                   disabled={disabled}
                   maxLength={100}
-                  placeholder="Regular"
+                  placeholder={t('Regular')}
                   className={`${input} mt-1 bg-white`}
-                  aria-label="Flavor name"
+                  aria-label={t('Flavor name')}
                 />
               </label>
               <label className="text-xs text-slate-500">
-                Barcode
+                {t('Barcode')}
                 <input
                   value={row.barcode}
                   onChange={(e) => setFlavor(row.key, { barcode: e.target.value })}
                   onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} // scanners press Enter
                   disabled={disabled}
                   maxLength={100}
-                  placeholder="Scan or type"
+                  placeholder={t('Scan or type')}
                   className={`${input} mt-1 bg-white font-mono`}
-                  aria-label="Barcode"
+                  aria-label={t('Barcode')}
                 />
               </label>
               <label className="text-xs text-slate-500">
-                {row.id ? 'In stock' : 'Opening stock'}
+                {row.id ? translate('In stock') : translate('Opening stock')}
                 {row.id ? (
                   <div className="mt-1 px-1 py-2 text-sm font-medium text-slate-700">{row.stock_base ?? 0}</div>
                 ) : (
@@ -192,7 +194,7 @@ export default function SellingSetupEditor({
                     disabled={disabled}
                     placeholder="0"
                     className={`${input} mt-1 bg-white`}
-                    aria-label="Opening stock"
+                    aria-label={t('Opening stock')}
                   />
                 )}
               </label>
@@ -201,8 +203,8 @@ export default function SellingSetupEditor({
                 onClick={() => onFlavorRows(flavorRows.filter((r) => r.key !== row.key))}
                 disabled={disabled || flavorRows.length <= 1}
                 className={removeButton}
-                aria-label="Remove flavor"
-                title={row.id ? 'Hide this flavor (its history is kept)' : 'Remove'}
+                aria-label={t('Remove flavor')}
+                title={row.id ? translate('Hide this flavor (its history is kept)') : translate('Remove')}
               >
                 <Trash2 size={16} />
               </button>
@@ -216,7 +218,7 @@ export default function SellingSetupEditor({
           disabled={disabled}
           className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:text-blue-700 disabled:opacity-40"
         >
-          <Plus size={16} /> Add flavor
+          <Plus size={16} /> {t('Add flavor')}
         </button>
       </div>
     </div>

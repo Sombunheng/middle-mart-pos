@@ -10,6 +10,7 @@ export interface SaleRow {
   customer_name: string | null
   cashier_name: string | null
   lines: number
+  edits: number // how many times the invoice was edited
   total_usd: string
   paid_usd: string
   debt_usd: string
@@ -80,4 +81,20 @@ export interface SaleDetail {
   }[]
   payments: { id: number; method: string; currency: 'USD' | 'KHR'; amount: string; amount_usd: string }[]
   ledger: { id: number; type: string; amount_usd: string; note: string | null; created_at: string }[]
+  // Changes made after the sale, newest first
+  edits: SaleEditRecord[]
+}
+
+export interface SaleEditRecord {
+  id: number
+  edited_at: string
+  edited_by: string
+  reason: string | null
+  old_total_usd: string
+  new_total_usd: string
+  old_debt_usd: string
+  new_debt_usd: string
+  old_items: string // one line per item, as it was before this edit
+  change_currency: 'USD' | 'KHR'
+  change_amount: string // given back during this edit
 }

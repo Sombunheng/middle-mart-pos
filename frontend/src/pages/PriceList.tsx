@@ -8,6 +8,7 @@ import type { PriceListProduct, PriceListUnit, PriceListVariant } from '../types
 import { formatUsd } from '../utils/money'
 
 import Pagination from '../components/Pagination'
+import { translate, useT } from '../i18n'
 
 type ShowFilter = 'all' | 'missing' | 'below-cost' | 'own-group'
 
@@ -39,6 +40,7 @@ interface Editing {
 }
 
 export default function PriceList() {
+  const t = useT()
   const [data, setData] = useState<PriceListProduct[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -59,7 +61,7 @@ export default function PriceList() {
     try {
       setData(await priceListService.getAll())
     } catch (err) {
-      setError(apiError(err, 'Failed to load the price list.'))
+      setError(apiError(err, translate('Failed to load the price list.')))
     } finally {
       setLoading(false)
     }
@@ -163,17 +165,17 @@ export default function PriceList() {
     <div className="space-y-6">
       {/* Heading */}
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Price List</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{t('Price List')}</h1>
         <p className="mt-1 text-sm text-slate-500">
-          The selling price of every flavor in every unit — exactly what the POS charges. Click a price to change it.
+          {t('The selling price of every flavor in every unit — exactly what the POS charges. Click a price to change it.')}
         </p>
       </div>
 
       {/* Summary */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <Stat label="Active flavors" value={loading ? undefined : summary.flavors} />
+        <Stat label={t('Active flavors')} value={loading ? undefined : summary.flavors} />
         <Stat
-          label="Missing prices"
+          label={t('Missing prices')}
           value={loading ? undefined : summary.missing}
           valueClass={summary.missing ? 'text-amber-600' : 'text-emerald-600'}
           onClick={() => {
@@ -182,7 +184,7 @@ export default function PriceList() {
           }}
         />
         <Stat
-          label="Below cost"
+          label={t('Below cost')}
           value={loading ? undefined : summary.belowCost}
           valueClass={summary.belowCost ? 'text-red-500' : 'text-emerald-600'}
           onClick={() => {
@@ -191,7 +193,7 @@ export default function PriceList() {
           }}
         />
         <Stat
-          label="Flavors with no price group"
+          label={t('Flavors with no price group')}
           value={loading ? undefined : summary.noGroup}
           valueClass={summary.noGroup ? 'text-red-500' : 'text-emerald-600'}
           onClick={() => {
@@ -217,9 +219,9 @@ export default function PriceList() {
         {/* Filters */}
         <div className="flex flex-col justify-between gap-4 border-b border-slate-100 p-4 sm:p-5 xl:flex-row xl:items-center">
           <div>
-            <h2 className="font-bold text-slate-800">Prices by flavor & unit</h2>
+            <h2 className="font-bold text-slate-800">{t('Prices by flavor & unit')}</h2>
             <p className="mt-1 text-xs text-slate-400">
-              {loading ? 'Loading…' : `${rows.length} products · ${rows.reduce((n, r) => n + r.variants.length, 0)} flavors`}
+              {loading ? t('Loading…') : t('{p} products · {f} flavors', { p: rows.length, f: rows.reduce((n, r) => n + r.variants.length, 0) })}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
@@ -231,7 +233,7 @@ export default function PriceList() {
                   setSearch(e.target.value)
                   resetPage()
                 }}
-                placeholder="Product, flavor, SKU or barcode…"
+                placeholder={t('Product, flavor, SKU or barcode…')}
                 className="w-full text-sm outline-none"
               />
             </div>
@@ -242,9 +244,9 @@ export default function PriceList() {
                 resetPage()
               }}
               className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none"
-              aria-label="Category"
+              aria-label={t('Category')}
             >
-              <option value={0}>All Categories</option>
+              <option value={0}>{t('All Categories')}</option>
               {categories.map(([id, name]) => (
                 <option key={id} value={id}>
                   {name}
@@ -258,12 +260,12 @@ export default function PriceList() {
                 resetPage()
               }}
               className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none"
-              aria-label="Show"
+              aria-label={t('Show')}
             >
-              <option value="all">All prices</option>
-              <option value="missing">Missing prices</option>
-              <option value="below-cost">Below cost</option>
-              <option value="own-group">Different / no price group</option>
+              <option value="all">{t('All prices')}</option>
+              <option value="missing">{t('Missing prices')}</option>
+              <option value="below-cost">{t('Below cost')}</option>
+              <option value="own-group">{t('Different / no price group')}</option>
             </select>
             <label className="flex items-center gap-2 text-sm text-slate-600">
               <input
@@ -275,34 +277,34 @@ export default function PriceList() {
                 }}
                 className="h-4 w-4 accent-blue-600"
               />
-              Show inactive
+              {t('Show inactive')}
             </label>
             <button
               onClick={load}
               disabled={loading}
               className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50"
             >
-              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> Refresh
+              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> {t('Refresh')}
             </button>
           </div>
         </div>
 
         {/* List */}
         {loading && data.length === 0 ? (
-          <div className="py-16 text-center text-sm text-slate-400">Loading prices…</div>
+          <div className="py-16 text-center text-sm text-slate-400">{t('Loading prices…')}</div>
         ) : error ? (
           <div className="p-8 text-center">
             <p className="text-sm text-red-600">{error}</p>
             <button onClick={load} className="mt-3 text-sm font-semibold text-blue-600">
-              Try again
+              {t('Try again')}
             </button>
           </div>
         ) : rows.length === 0 ? (
           <div className="py-16 text-center">
             <Tags size={40} className="mx-auto text-slate-300" />
-            <p className="mt-3 font-medium text-slate-600">Nothing to show</p>
+            <p className="mt-3 font-medium text-slate-600">{t('Nothing to show')}</p>
             <p className="mt-1 text-sm text-slate-400">
-              {show === 'all' ? 'Try another search or category.' : 'Nice — nothing matches this check.'}
+              {show === 'all' ? translate('Try another search or category.') : translate('Nice — nothing matches this check.')}
             </p>
           </div>
         ) : (
@@ -344,6 +346,7 @@ function ProductBlock({
   variants: PriceListVariant[]
   onEdit: (e: Editing) => void
 }) {
+  const t = useT()
   const groupName = (id: number | null) => product.price_groups.find((g) => g.id === id)?.name
 
   return (
@@ -359,25 +362,25 @@ function ProductBlock({
             {product.sku}
             {product.category_name && ` · ${product.category_name}`}
             {` · cost ${formatUsd(product.cost_usd)} per ${product.units[0]?.name_en ?? 'base unit'}`}
-            {!product.is_active && <span className="ml-2 font-medium text-red-500">Inactive</span>}
+            {!product.is_active && <span className="ml-2 font-medium text-red-500">{t('Inactive')}</span>}
           </p>
         </div>
       </div>
 
       {product.units.length === 0 ? (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-700">
-          No selling units yet.{' '}
+          {t('No selling units yet.')}{' '}
           <Link to={`/products/${product.id}`} className="font-semibold underline">
-            Set up units in the product
+            {t('Set up units in the product')}
           </Link>{' '}
-          or on the Product Units page.
+          {t('or on the Product Units page.')}
         </p>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-slate-100">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="bg-slate-50 text-xs text-slate-500">
-                <th className="px-4 py-2.5">Flavor</th>
+                <th className="px-4 py-2.5">{t('Flavor')}</th>
                 {product.units.map((u) => (
                   <th key={u.product_unit_id} className="whitespace-nowrap px-4 py-2.5 text-right">
                     {u.name_en}
@@ -394,7 +397,7 @@ function ProductBlock({
                     <td className="px-4 py-2">
                       <p className="font-medium text-slate-800">
                         {v.name}
-                        {!v.is_active && <span className="ml-2 text-xs font-normal text-red-500">Inactive</span>}
+                        {!v.is_active && <span className="ml-2 text-xs font-normal text-red-500">{t('Inactive')}</span>}
                       </p>
                       <p className="text-xs text-slate-400">
                         {v.barcode || v.sku}
@@ -411,9 +414,9 @@ function ProductBlock({
                         <Link
                           to={`/products/${product.id}`}
                           className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100"
-                          title="Open the product and save its selling setup to give this flavor the standard prices"
+                          title={t('Open the product and save its selling setup to give this flavor the standard prices')}
                         >
-                          <AlertTriangle size={13} /> No price group — open product & save
+                          <AlertTriangle size={13} /> {t('No price group — open product & save')}
                         </Link>
                       </td>
                     ) : (
@@ -424,11 +427,11 @@ function ProductBlock({
                             <button
                               onClick={() => onEdit({ product, variant: v, unit: u })}
                               className="group inline-flex flex-col items-end rounded-lg px-2 py-1 hover:bg-blue-50"
-                              title={`Change ${v.name} · ${u.name_en} price`}
+                              title={t('Change {name} price', { name: `${v.name} · ${u.name_en}` })}
                             >
                               {c.price == null ? (
                                 <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 group-hover:bg-amber-100">
-                                  Set price
+                                  {t('Set price')}
                                 </span>
                               ) : (
                                 <>
@@ -440,7 +443,7 @@ function ProductBlock({
                                     {formatUsd(c.price)}
                                   </span>
                                   <span className={`text-[11px] ${c.belowCost ? 'text-red-500' : 'text-slate-400'}`}>
-                                    {c.belowCost ? 'below cost' : marginText(c.price, c.cost)}
+                                    {c.belowCost ? t('below cost') : marginText(c.price, c.cost)}
                                   </span>
                                 </>
                               )}
@@ -473,6 +476,7 @@ function Stat({
   valueClass?: string
   onClick?: () => void
 }) {
+  const t = useT()
   const body = (
     <>
       <p className="text-xs text-slate-500 sm:text-sm">{label}</p>
@@ -483,7 +487,7 @@ function Stat({
     <button
       onClick={onClick}
       className="rounded-xl border border-slate-200 bg-white p-3 text-left hover:border-blue-300 sm:p-5"
-      title="Show these"
+      title={t('Show these')}
     >
       {body}
     </button>
@@ -501,6 +505,7 @@ function EditPriceModal({
   onSave: (price: number) => Promise<void>
   onClose: () => void
 }) {
+  const t = useT()
   const { product, variant, unit } = editing
   const current = cellFor(product, variant, unit)
   const group = product.price_groups.find((g) => g.id === variant.price_group_id)
@@ -527,7 +532,7 @@ function EditPriceModal({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!valid) {
-      setError('Enter a price of 0 or more.')
+      setError(translate('Enter a price of 0 or more.'))
       return
     }
     setError('')
@@ -535,7 +540,7 @@ function EditPriceModal({
     try {
       await onSave(Math.round(price * 10000) / 10000)
     } catch (err) {
-      setError(apiError(err, 'Could not save the price.'))
+      setError(apiError(err, translate('Could not save the price.')))
       setSaving(false)
     }
   }
@@ -545,9 +550,9 @@ function EditPriceModal({
       <div className="w-full rounded-t-2xl bg-white shadow-xl sm:max-w-md sm:rounded-2xl">
         <div className="flex items-start justify-between border-b border-slate-100 p-5">
           <div>
-            <h2 className="text-xl font-semibold text-slate-800">Change Price</h2>
+            <h2 className="text-xl font-semibold text-slate-800">{t('Change Price')}</h2>
             <p className="mt-0.5 text-sm text-slate-500">
-              {product.name_en} · <b>{variant.name}</b> · per {unit.name_en}
+              {product.name_en} · <b>{variant.name}</b> · {t('per {unit}', { unit: unit.name_en })}
               {unit.factor > 1 && ` (×${unit.factor})`}
             </p>
           </div>
@@ -555,7 +560,7 @@ function EditPriceModal({
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             <X size={20} />
           </button>
@@ -564,7 +569,7 @@ function EditPriceModal({
         <form onSubmit={handleSubmit}>
           <div className="space-y-4 p-5">
             <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">Selling price ($)</label>
+              <label className="mb-1 block text-sm font-medium text-slate-700">{t('Selling price ($)')}</label>
               <input
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
@@ -577,12 +582,12 @@ function EditPriceModal({
                 className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100"
               />
               <p className="mt-1 text-xs text-slate-400">
-                Cost {formatUsd(current.cost)}
+                {t('Cost')} {formatUsd(current.cost)}
                 {valid && price > 0 && (
                   <span className={price < current.cost ? 'text-red-500' : 'text-emerald-600'}>
                     {' '}
-                    · profit {formatUsd(price - current.cost)} ({marginText(price, current.cost)})
-                    {price < current.cost && ' — below cost!'}
+                    · {t('profit')} {formatUsd(price - current.cost)} ({marginText(price, current.cost)})
+                    {price < current.cost && ` — ${t('below cost!')}`}
                   </span>
                 )}
               </p>
@@ -594,14 +599,14 @@ function EditPriceModal({
                 sharing.length ? 'bg-amber-50 text-amber-800' : 'bg-slate-50 text-slate-600'
               }`}
             >
-              Price group: <b>{group?.name ?? '—'}</b>.{' '}
+              {t('Price group:')} <b>{group?.name ?? '—'}</b>.{' '}
               {sharing.length ? (
                 <>
-                  This price is shared, so it also changes for{' '}
+                  {t('This price is shared, so it also changes for')}{' '}
                   <b>{sharing.map((v) => v.name).join(', ')}</b>.
                 </>
               ) : (
-                <>Only this flavor uses this price.</>
+                <>{t('Only this flavor uses this price.')}</>
               )}
             </div>
 
@@ -615,14 +620,14 @@ function EditPriceModal({
               disabled={saving}
               className="flex-1 rounded-lg border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
-              Cancel
+              {t('Cancel')}
             </button>
             <button
               type="submit"
               disabled={saving}
               className="flex-1 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
             >
-              {saving ? 'Saving…' : sharing.length ? `Save for ${sharing.length + 1} flavors` : 'Save'}
+              {saving ? t('Saving…') : sharing.length ? t('Save for {n} flavors', { n: sharing.length + 1 }) : t('Save')}
             </button>
           </div>
         </form>

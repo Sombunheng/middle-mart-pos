@@ -2,6 +2,7 @@ import { Edit, Eye, Package } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import type { Product } from '../../types/product'
 import { fileUrl } from '../../services/api'
+import { translate, useT } from '../../i18n'
 
 interface ProductTableProps {
   products: Product[]
@@ -30,13 +31,14 @@ function ProductThumb({ product, size }: { product: Product; size: string }) {
 
 // One-tap way to the detail page (for touch screens and keyboard users)
 function ViewButton({ product, onOpen }: { product: Product; onOpen: (p: Product) => void }) {
+  const t = useT()
   return (
     <button
       onClick={() => onOpen(product)}
       onDoubleClick={(e) => e.stopPropagation()}
       className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-      title="View product detail"
-      aria-label={`View ${product.name_en}`}
+      title={t('View product detail')}
+      aria-label={translate('View {name}', { name: product.name_en })}
     >
       <Eye size={17} />
     </button>
@@ -45,11 +47,12 @@ function ViewButton({ product, onOpen }: { product: Product; onOpen: (p: Product
 
 // Shown when the POS can't sell the product yet
 function SetupBadge({ issue }: { issue: string | null }) {
+  const t = useT()
   if (!issue) return null
   return (
     <span
       className="whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700"
-      title="Open Edit and fill in units, prices and flavors so the POS can sell it"
+      title={t('Open Edit and fill in units, prices and flavors so the POS can sell it')}
     >
       Can't sell: {issue}
     </span>
@@ -63,7 +66,7 @@ function StatusBadge({ active }: { active: boolean }) {
         active ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'
       }`}
     >
-      {active ? 'Active' : 'Inactive'}
+      {active ? translate('Active') : translate('Inactive')}
     </span>
   )
 }
@@ -73,6 +76,7 @@ export default function ProductTable({
   categoryNames,
   onEdit,
 }: ProductTableProps) {
+  const t = useT()
   const navigate = useNavigate()
   const openDetail = (product: Product) => navigate(`/products/${product.id}`)
 
@@ -81,10 +85,10 @@ export default function ProductTable({
       <div className="py-16 text-center">
         <Package size={40} className="mx-auto text-slate-300" />
         <p className="mt-3 font-medium text-slate-600">
-          No products found
+          {t('No products found')}
         </p>
         <p className="mt-1 text-sm text-slate-400">
-          Try another search or add a new product.
+          {t('Try another search or add a new product.')}
         </p>
       </div>
     )
@@ -101,7 +105,7 @@ export default function ProductTable({
           <li
             key={product.id}
             onDoubleClick={() => openDetail(product)}
-            title="Double-click to see product detail"
+            title={t('Double-click to see product detail')}
             className="flex cursor-pointer select-none items-center gap-3 p-4 active:bg-slate-50"
           >
             <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -135,8 +139,8 @@ export default function ProductTable({
                   onClick={() => onEdit(product)}
                   onDoubleClick={(e) => e.stopPropagation()}
                   className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
-                  title="Edit product"
-                  aria-label={`Edit ${product.name_en}`}
+                  title={t('Edit product')}
+                  aria-label={translate('Edit {name}', { name: product.name_en })}
                 >
                   <Edit size={17} />
                 </button>
@@ -151,13 +155,13 @@ export default function ProductTable({
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-slate-100 bg-slate-50 text-xs text-slate-500">
-              <th className="px-5 py-4">Product</th>
+              <th className="px-5 py-4">{t('Product')}</th>
               <th className="hidden px-5 py-4 xl:table-cell">SKU</th>
-              <th className="px-5 py-4">Category</th>
-              <th className="px-5 py-4 text-right">Cost</th>
-              <th className="hidden whitespace-nowrap px-5 py-4 text-right xl:table-cell">Min Stock</th>
-              <th className="px-5 py-4">Status</th>
-              <th className="px-5 py-4">Action</th>
+              <th className="px-5 py-4">{t('Category')}</th>
+              <th className="px-5 py-4 text-right">{t('Cost')}</th>
+              <th className="hidden whitespace-nowrap px-5 py-4 text-right xl:table-cell">{t('Min Stock')}</th>
+              <th className="px-5 py-4">{t('Status')}</th>
+              <th className="px-5 py-4">{t('Action')}</th>
             </tr>
           </thead>
 
@@ -166,7 +170,7 @@ export default function ProductTable({
               <tr
                 key={product.id}
                 onDoubleClick={() => openDetail(product)}
-                title="Double-click to see product detail"
+                title={t('Double-click to see product detail')}
                 className="cursor-pointer select-none border-b border-slate-50 hover:bg-blue-50/40"
               >
                 <td className="px-5 py-3">
@@ -218,8 +222,8 @@ export default function ProductTable({
                       onClick={() => onEdit(product)}
                       onDoubleClick={(e) => e.stopPropagation()}
                       className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
-                      title="Edit product"
-                      aria-label={`Edit ${product.name_en}`}
+                      title={t('Edit product')}
+                      aria-label={translate('Edit {name}', { name: product.name_en })}
                     >
                       <Edit size={17} />
                     </button>

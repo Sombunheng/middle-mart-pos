@@ -10,7 +10,8 @@ export default function SmallReceipt({ sale, lines, cashierName, customer }: Rec
   const change = Number(sale.change_amount)
 
   return (
-    <div className="w-[80mm] bg-white p-[4mm] font-sans text-[11px] leading-snug text-black">
+    // break-words: a long name with no spaces wraps instead of running off the paper
+    <div className="w-[80mm] overflow-hidden bg-white p-[4mm] font-sans text-[11px] leading-snug text-black [overflow-wrap:anywhere]">
       <div className="text-center">
         <p className="text-base font-bold">{SHOP.name_km}</p>
         <p className="text-[10px] font-semibold">{SHOP.name_en}</p>
@@ -30,11 +31,11 @@ export default function SmallReceipt({ sale, lines, cashierName, customer }: Rec
             {line.product.name_km || line.product.name_en} - {line.variant.name}
           </p>
           {line.product.name_km && <p className="text-[9px] text-gray-600">{line.product.name_en}</p>}
-          <div className="flex justify-between">
-            <span>
+          <div className="flex items-start justify-between gap-2">
+            <span className="min-w-0">
               {line.qty} {line.unit.name_km || line.unit.name_en} × {formatUsd(line.unitPrice)}
             </span>
-            <span>{formatUsd(round2(line.qty * line.unitPrice))}</span>
+            <span className="shrink-0 whitespace-nowrap font-semibold">{formatUsd(round2(line.qty * line.unitPrice))}</span>
           </div>
         </div>
       ))}
@@ -83,9 +84,9 @@ function Divider() {
 
 function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
   return (
-    <div className={`flex justify-between ${bold ? 'font-bold' : ''}`}>
-      <span>{label}</span>
-      <span>{value}</span>
+    <div className={`flex items-start justify-between gap-2 ${bold ? 'font-bold' : ''}`}>
+      <span className="min-w-0">{label}</span>
+      <span className="shrink-0 whitespace-nowrap">{value}</span>
     </div>
   )
 }
